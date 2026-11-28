@@ -1,115 +1,81 @@
 # Dumbo Supermercados
 
-Sistema del equipo con **Angular 20, .NET 10 y PostgreSQL**. El proyecto tiene una base de conexión y arquitectura; los módulos del supermercado todavía se desarrollan por tareas.
+Sistema para un supermercado en línea. El proyecto reúne el catálogo público, las cuentas de clientes y las herramientas de gestión de la tienda.
 
-El arranque de esta página es **local**. La entrega se despliega en **tres VM distintas: frontend, backend y base de datos**; ver la [guía de despliegue](docs/DESPLIEGUE_VM.md).
+![Angular 20](https://img.shields.io/badge/Angular-20-B91C4A?style=for-the-badge&logo=angular&logoColor=white)
+![ASP.NET Core 10](https://img.shields.io/badge/ASP.NET_Core-10-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
+![Entity Framework Core 10](https://img.shields.io/badge/EF_Core-10-6843B5?style=for-the-badge)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791?style=for-the-badge&logo=postgresql&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-1764B8?style=for-the-badge&logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub-Actions-254B76?style=for-the-badge&logo=githubactions&logoColor=white)
 
-## Primera vez
+[Arranque rápido](#arranque-rápido) · [Frontend](frontend/README.md) · [Backend](backend/README.md) · [Documentación](docs/README.md)
 
-Necesitas Git y acceso al repositorio:
+## Integrantes del equipo
+
+- **Pablo Bravo** · Coordinación del proyecto y apoyo en frontend y backend
+- **Juan Tapia** · Scrum Master y reportes
+- **Alonso Rojas** · Frontend y QA
+- **Leonardo Pinto** · Backend
+- **Gustavo Miles** · Modelo de datos y reportes
+
+## Estructura del proyecto
+
+```text
+dumbo-supermercado/
+├── frontend/          Aplicación web Angular
+├── backend/           API, lógica de negocio, persistencia y pruebas
+├── deploy/            Configuración de las VM y datos de demostración
+├── docs/              Requisitos, arquitectura y guías del equipo
+├── .github/           CI y configuración del flujo de revisión
+└── compose.yaml       Arranque local de la aplicación completa
+```
+
+## Requisitos previos
+
+| Herramienta | Cuándo la necesitas |
+| --- | --- |
+| [Git](https://git-scm.com/downloads/) | Clonar el repositorio y trabajar en una rama. |
+| [Docker Desktop](https://docs.docker.com/desktop/) | Levantar la aplicación completa o solo PostgreSQL. |
+| [SDK de .NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) | Desarrollar la API y aplicar migraciones locales. |
+| [Node.js 24](https://nodejs.org/en/blog/release/v24.15.0) y npm 11 | Desarrollar y probar Angular. |
+
+Herramientas opcionales para editar código y probar endpoints. [Visual Studio Code](https://code.visualstudio.com/download) · [Postman](https://www.postman.com/downloads/)
+
+## Arranque rápido
+
+Para probar lo integrado en `dev`, abre Docker Desktop y ejecuta en PowerShell:
 
 ```powershell
-git clone https://github.com/pvblo47/dumbo-supermercado.git
+git clone --branch dev https://github.com/pvblo47/dumbo-supermercado.git
 cd dumbo-supermercado
 Copy-Item .env.example .env
 ```
 
-Abrir `.env` y cambiar `POSTGRES_PASSWORD` por una clave local. Este archivo no se sube a Git. En Linux/macOS, usar `cp .env.example .env`.
-
-## Probar todo desde una terminal
-
-Con **Docker Desktop abierto**, ejecutar desde la raíz:
+Guarda una contraseña local en `POSTGRES_PASSWORD` dentro de `.env`. En Linux o macOS, usa `cp .env.example .env` para copiar la plantilla. Si ya tienes un `.env`, reutilízalo y conserva sus valores. Mantén ese archivo fuera de Git.
 
 ```sh
 docker compose up --build -d
 ```
 
-Abrir **http://localhost:8080**. Frontend, API y base de datos quedan en segundo plano. Para esta opción no necesitas instalar Node ni .NET en el equipo.
+Abre [la aplicación](http://localhost:8080). Si PostgreSQL está vacío, aplica las migraciones con el SDK de .NET 10 antes de probar el catálogo. También puedes cargar productos de demostración. [Preparar PostgreSQL](backend/README.md#preparar-postgresql)
 
-Para detenerlos conservando los datos:
+`docker compose down` detiene el entorno y conserva los datos. Para reconstruir las imágenes tras cambiar el código, vuelve a ejecutar el comando de arranque.
 
-```sh
-docker compose down
-```
+## Trabajar en el proyecto
 
-Si modificas código, repetir `docker compose up --build -d` para reconstruir lo cambiado. Para desarrollar con los servidores locales, elegir la sección que corresponda a la tarea.
-
-## Trabajar en frontend
-
-Necesitas **Node.js 24 y npm 11**. Desde la raíz:
-
-```sh
-git switch frontend
-git pull --ff-only
-cd frontend
-npm ci
-npm start
-```
-
-Abrir **http://localhost:4200**. `npm ci` se usa al preparar el proyecto o al cambiar las dependencias; después basta `npm start`.
-
-- Pantallas y componentes: `frontend/src/app/features/`.
-- Llamadas a la API: `frontend/src/app/core/api/`.
-- Para probar con la API y la base levantadas en Docker, ejecutar antes `docker compose up --build -d api` desde la raíz. Ambos servicios quedan en segundo plano y Angular sigue usando una sola terminal.
-- No acceder a PostgreSQL desde Angular ni tratar las validaciones visuales como autorización.
-
-## Trabajar en backend
-
-Necesitas el **SDK .NET 10**. Desde la raíz:
-
-Si la API ya está ejecutándose en Docker, detener solo `frontend` y `api` con `docker compose stop frontend api` antes del arranque local; la base puede continuar levantada.
-
-```sh
-git switch backend
-git pull --ff-only
-dotnet run --project backend/src/Dumbo.Api --launch-profile http
-```
-
-Comprobar la API en **http://localhost:5080/api/health**. Antes de trabajar con datos, completar la [configuración de PostgreSQL local](docs/GUIA_TECNICA.md#desarrollar-angular-y-net-por-separado).
-
-| Proyecto | Qué se desarrolla ahí |
+| Si vas a trabajar en… | Empieza aquí |
 | --- | --- |
-| `Dumbo.Api` | Controladores y respuestas HTTP. |
-| `Dumbo.Application` | Casos de uso, DTO y contratos internos. |
-| `Dumbo.Domain` | Entidades y reglas de negocio. |
-| `Dumbo.Infrastructure` | EF Core/PostgreSQL, archivos y proveedores externos. |
+| Pantallas, estilos o integración con la API | [Guía de frontend](frontend/README.md) |
+| Endpoints, reglas de negocio o cambios de datos | [Guía de backend](backend/README.md) |
+| Entornos locales, puertos o configuración DEV/PROD | [Guía técnica](docs/GUIA_TECNICA.md) |
 
-Las capas ejecutan **una API**. Los controladores delegan casos de uso; no contienen SQL ni acceden directamente al DbContext. Ver [MVC y dependencias](docs/ARQUITECTURA.md).
+El flujo del equipo es **rama de trabajo → PR a `dev` → PR de `dev` a `main`**. Actualiza tu rama antes de empezar, describe qué probaste en el PR y espera la revisión de otro integrante y el CI. Al integrar, usa **Create a merge commit** y conserva las ramas permanentes. [Flujo de revisión y aprobaciones](docs/REVISION_Y_APROBACIONES.md)
 
-## Subir e integrar una tarea
+## Arquitectura y despliegue
 
-**`frontend` / `backend` → pull request a `dev` → pull request de `dev` a `main`.**
+El despliegue del proyecto usa tres VM para **frontend**, **API** y **PostgreSQL**. Nginx sirve Angular y dirige las solicitudes de `/api` a la API. GitHub Actions valida los cambios y la publicación de imágenes se ejecuta desde `main`. [Guía de despliegue](docs/DESPLIEGUE_VM.md) · [Docker Hub](docs/PUBLICACION_DOCKERHUB.md) · [Watchtower](docs/WATCHTOWER.md)
 
-1. Actualizar la rama antes de trabajar y comprobar los cambios antes de subirlos.
-2. Desde la raíz, agregar los archivos de la tarea, hacer commit y push. Ejemplo de frontend:
-
-   ```sh
-   git add frontend/
-   git commit -m "feat: describir la tarea"
-   git push origin frontend
-   ```
-
-   Para backend, usar los archivos correspondientes y `git push origin backend`.
-
-3. Abrir un PR con **base `dev`**, asociar la tarea y explicar cómo se probó. GitHub puede proponer `main`: cambiar el destino a `dev`.
-4. Revisar con otro integrante y esperar CI aprobado. Cuando el conjunto esté listo, integrar `dev` en `main` mediante otro PR.
-
-Usar **Create a merge commit** y conservar las ramas. Las protecciones se activan en GitHub; los archivos del repositorio no las activan por sí solos.
-
-## Más información
-
-| Documento | Qué encontrarás |
-| --- | --- |
-| [Índice de documentación](docs/README.md) | ERS, arquitectura, diagramas y documentos vigentes. |
-| [ERS completo](docs/ERS.md) | Texto del Word (5), con contradicciones conservadas y señaladas aparte. |
-| [C4 y draw.io](docs/ARQUITECTURA_C4.md) | Contexto y contenedores objetivo, tecnologías y estado de implementación. |
-| [Plan de trabajo](docs/PLAN_DE_TRABAJO.md) | Las 17 tarjetas y prioridades hasta el 20 de noviembre. |
-| [Guía técnica](docs/GUIA_TECNICA.md) | Base de datos, migraciones, pruebas y DEV/PROD. |
-| [Arquitectura](docs/ARQUITECTURA.md) | MVC, responsabilidades y dependencias entre capas. |
-| [Despliegue en tres VM](docs/DESPLIEGUE_VM.md) | Reparto de servicios, conexiones y configuración por máquina. |
-| [Publicación en Docker Hub](docs/PUBLICACION_DOCKERHUB.md) | Imágenes de frontend/API, token y comprobación de la publicación desde main. |
-| [Estado frente al ERS](docs/VALIDACION_ERS.md) | Cobertura actual y requisitos pendientes. |
-| [Contratos de la API](docs/CONTRATOS_API.md) | Rutas disponibles y acuerdos entre frontend y backend. |
-| [Próximos pasos](docs/ARRANQUE_EQUIPO.md) | Trabajo por área y evidencias para revisar. |
-
-CI compila, prueba y construye imágenes. En `main`, también prepara su publicación en Docker Hub con `DOCKERHUB_TOKEN` configurado. La publicación debe comprobarse en su ejecución; el despliegue automático en las VM sigue pendiente.
+- [Requisitos del sistema (ERS)](docs/ERS.md) · [Estado frente al ERS](docs/VALIDACION_ERS.md)
+- [Arquitectura C4](docs/ARQUITECTURA_C4.md) · [Capas y dependencias](docs/ARQUITECTURA.md)
+- [Contratos de API](docs/CONTRATOS_API.md) · [Índice de documentación](docs/README.md)
