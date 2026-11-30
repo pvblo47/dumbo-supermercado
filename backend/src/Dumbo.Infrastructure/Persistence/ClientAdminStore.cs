@@ -71,6 +71,11 @@ internal sealed class ClientAdminStore(DumboDbContext db, IActivationTokenStore 
             if (invalidateLinksFor is not null)
             {
                 await tokens.ExpireAllAsync(invalidateLinksFor.Id, invalidateLinksFor.UpdatedAt!.Value, cancellationToken);
+                if (invalidateLinksFor is { Role: UserRole.Client, Status: UserStatus.Deleted })
+                {
+                    await db.CartItems.Where(item => item.ClientId == invalidateLinksFor.Id)
+                        .ExecuteDeleteAsync(cancellationToken);
+                }
                 await transaction!.CommitAsync(cancellationToken);
             }
             return AccountSaveOutcome.Saved;

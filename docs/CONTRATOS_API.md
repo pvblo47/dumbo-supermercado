@@ -9,6 +9,10 @@ Esta guía describe lo que existe y lo que frontend y backend deben acordar ante
 | `GET /api/health` | 200 | Que la API puede responder; no requiere BD. |
 | `GET /api/health/ready` | 200 o 503 | Que la API puede conectarse a PostgreSQL. |
 | `GET /api/products` | 200 | Lista pública de productos. Devuelve `[]` cuando la tabla está vacía. |
+| `GET /api/cart` | 200 | Lee el carrito del cliente autenticado. |
+| `POST /api/cart/items` | 200, 400, 404 o 409 | Agrega unidades y valida el stock. |
+
+Las rutas de carrito requieren una sesión de cliente. Los cuerpos, totales y errores están en el [contrato del carrito](CONTRATO_CARRITO.md).
 
 El catálogo devuelve una lista de objetos con `id`, `sku`, `name`, `category`, `presentation`, `price`, `stock` e `imageUrl`. `id`, `price` y `stock` son números. `imageUrl` admite `null`.
 

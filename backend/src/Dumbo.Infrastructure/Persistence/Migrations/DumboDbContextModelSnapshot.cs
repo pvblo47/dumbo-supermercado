@@ -122,6 +122,30 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Dumbo.Domain.Entities.CartItem", b =>
+                {
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("ClientId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("cart_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cart_items_quantity", "quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("Dumbo.Domain.Entities.EmailOutboxItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -349,6 +373,23 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_tokens_user");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Dumbo.Domain.Entities.CartItem", b =>
+                {
+                    b.HasOne("Dumbo.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dumbo.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("Dumbo.Domain.Entities.EmailOutboxItem", b =>

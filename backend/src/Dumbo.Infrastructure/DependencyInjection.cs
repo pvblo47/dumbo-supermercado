@@ -30,6 +30,7 @@ public static class DependencyInjection
 
         services.AddScoped<IDatabaseReadinessChecker, DatabaseReadinessChecker>();
         services.AddScoped<IProductCatalog, ProductCatalog>();
+        services.AddScoped<ICartStore, CartStore>();
 
         //Accounts
         services.AddSingleton<TimeProvider>(TimeProvider.System);

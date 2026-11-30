@@ -1,6 +1,7 @@
 using Dumbo.Api.Extensions;
 using Dumbo.Api.Workers;
 using Dumbo.Application.Accounts;
+using Dumbo.Application.Carts;
 using Dumbo.Infrastructure;
 using Dumbo.Application.Clients;
 using Dumbo.Application.EmailOutbox;
@@ -16,6 +17,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddDumboJwtAuthentication();
+builder.Services.AddScoped<AddCartItemUseCase>();
 builder.Services.AddScoped<RegisterClientUseCase>();  
 builder.Services.AddScoped<LoginUseCase>();                   
 builder.Services.AddScoped<GetCurrentAccountUseCase>();      

@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Dumbo.Api.Tests;
 
+[Collection("PostgreSQL migrations")]
 public sealed class AccountPersistenceTests
 {
     [PostgresFact]
