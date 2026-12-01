@@ -30,11 +30,13 @@ public static class DependencyInjection
 
         services.AddScoped<IDatabaseReadinessChecker, DatabaseReadinessChecker>();
         services.AddScoped<IProductCatalog, ProductCatalog>();
+        services.AddScoped<ICartStore, CartStore>();
 
         //Accounts
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton<IAccountPasswordHasher, IdentityAccountPasswordHasher>();
         services.AddScoped<IAccountStore, AccountStore>();
+        services.AddScoped<IClientAdminStore, ClientAdminStore>();
 
         //JWT sign-in
         services.AddScoped<IAccountLookup, AccountLookup>();

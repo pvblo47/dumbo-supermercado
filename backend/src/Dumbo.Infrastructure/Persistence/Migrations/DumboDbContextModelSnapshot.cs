@@ -22,6 +22,54 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Dumbo.Domain.Entities.AccountAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_status");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_status");
+
+                    b.Property<Guid>("TargetUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("TargetUserId", "OccurredAt")
+                        .HasDatabaseName("ix_account_audit_target");
+
+                    b.ToTable("account_audit", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_account_audit_action", "action IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_account_audit_new_status", "new_status IN (1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("ck_account_audit_previous_status", "previous_status IN (1, 2, 3, 4)");
+                        });
+                });
+
             modelBuilder.Entity("Dumbo.Domain.Entities.ActivationToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -71,6 +119,30 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                     b.ToTable("activation_tokens", null, t =>
                         {
                             t.HasCheckConstraint("ck_activation_tokens_type", "type IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("Dumbo.Domain.Entities.CartItem", b =>
+                {
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("ClientId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("cart_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cart_items_quantity", "quantity > 0");
                         });
                 });
 
@@ -247,6 +319,11 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("role");
 
+                    b.Property<Guid>("SessionVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_version");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -269,6 +346,23 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Dumbo.Domain.Entities.AccountAuditEntry", b =>
+                {
+                    b.HasOne("Dumbo.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_account_audit_actor");
+
+                    b.HasOne("Dumbo.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_account_audit_target");
+                });
+
             modelBuilder.Entity("Dumbo.Domain.Entities.ActivationToken", b =>
                 {
                     b.HasOne("Dumbo.Domain.Entities.User", "User")
@@ -279,6 +373,23 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_tokens_user");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Dumbo.Domain.Entities.CartItem", b =>
+                {
+                    b.HasOne("Dumbo.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dumbo.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("Dumbo.Domain.Entities.EmailOutboxItem", b =>

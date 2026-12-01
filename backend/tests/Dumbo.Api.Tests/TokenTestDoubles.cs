@@ -21,6 +21,13 @@ internal sealed class InMemoryTokenStore(FakeAccountLookup users) : IActivationT
 {
     public List<ActivationToken> Tokens { get; } = [];
 
+    public Task ExpireAllAsync(Guid userId, DateTime now, CancellationToken cancellationToken)
+    {
+        foreach (var t in Tokens.Where(t => t.UserId == userId && !t.IsUsed && t.ExpiresAt > now))
+            t.ExpiresAt = now;
+        return Task.CompletedTask;
+    }
+    
     public Task<ActivationToken?> FindByHashAsync(string tokenHash, CancellationToken cancellationToken)
     {
         var token = Tokens.FirstOrDefault(t => t.Token == tokenHash);
@@ -42,19 +49,20 @@ internal sealed class InMemoryTokenStore(FakeAccountLookup users) : IActivationT
         return Task.CompletedTask;
     }
 
-    public Task<bool> RedeemAsync(Guid tokenId, Guid userId, string passwordHash, UserStatus newStatus, DateTime now,
-        CancellationToken cancellationToken)
+    public Task<bool> RedeemAsync(Guid tokenId, Guid userId, string passwordHash, UserStatus expectedStatus,
+        Guid expectedSessionVersion, DateTime now, CancellationToken cancellationToken)
     {
-        var token = Tokens.FirstOrDefault(t => t.Id == tokenId && !t.IsUsed && t.ExpiresAt > now);
-        if (token is null)
+        var token = Tokens.FirstOrDefault(t => t.Id == tokenId && t.UserId == userId && !t.IsUsed && t.ExpiresAt > now);
+        var user = users.Users.FirstOrDefault(u => u.Id == userId);
+        if (token is null || user is null || user.Status != expectedStatus || user.SessionVersion != expectedSessionVersion)
             return Task.FromResult(false);
 
         token.IsUsed = true;
         token.UsedAt = now;
 
-        var user = users.Users.First(u => u.Id == userId);
         user.PasswordHash = passwordHash;
-        user.Status = newStatus;
+        user.Status = UserStatus.Active;
+        user.SessionVersion = Guid.NewGuid();
         user.UpdatedAt = now;
 
         foreach (var other in Tokens.Where(t => t.UserId == userId && !t.IsUsed && t.ExpiresAt > now))
@@ -88,6 +96,18 @@ internal sealed class InMemoryOutbox : IEmailOutboxStore
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    
+    public Task<IReadOnlyList<EmailOutboxItem>> ListFailedAsync(int max, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<EmailOutboxItem> failed = Items
+            .Where(i => i.Status == EmailOutboxStatus.Failed)
+            .OrderByDescending(i => i.CreatedAt)
+            .Take(max)
+            .ToList();
+        return Task.FromResult(failed);
+    }
+    public Task<EmailOutboxItem?> FindAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Items.FirstOrDefault(i => i.Id == id));
 }
 
 /// <summary>
