@@ -16,14 +16,13 @@ h2 { margin: 12px 0 4px; padding-right: 36px; font-size: 24px; line-height: 1.2;
 .availability { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--green); }
 .availability svg { width: 16px; height: 16px; }
 .availability.out { padding: 4px 10px; border-radius: 999px; background: #f6ece6; color: #7c4b36; }
-.sku { margin: 14px 0 22px; font-size: 12px; color: var(--muted); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; margin-top: auto; }
-.detail { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 20px; border-radius: 999px; background: var(--green); color: white; font-size: 14px; font-weight: 700; text-decoration: none; transition: transform 120ms ease, background 200ms ease; }
+.sku { margin: 14px 0 18px; font-size: 12px; color: var(--muted); }
+.actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; margin-top: auto; }
+.detail { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 10px 20px; border-radius: 999px; background: var(--green); color: white; font-size: 15px; font-weight: 700; text-decoration: none; transition: transform 120ms ease, background 200ms ease; }
 .detail:hover { background: var(--forest); }
 .detail:active { transform: scale(.97); }
-.more { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 20px; border-radius: 999px; background: var(--yellow); color: var(--forest); font-size: 14px; font-weight: 700; text-decoration: none; transition: transform 120ms ease, background 200ms ease; }
-.more:hover { background: #f9df8b; }
-.more:active { transform: scale(.97); }
+.more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: var(--green); font-size: 14px; font-weight: 700; text-decoration: underline; text-decoration-color: var(--sage); text-underline-offset: 4px; transition: text-decoration-color 200ms ease; }
+.more:hover { text-decoration-color: var(--green); }
 .more svg { width: 16px; height: 16px; transition: transform 200ms ease; }
 .more:hover svg { transform: translateX(3px); }
 :focus-visible { outline: 3px solid #b16d2f; outline-offset: 3px; }
@@ -39,7 +38,7 @@ h2 { margin: 12px 0 4px; padding-right: 36px; font-size: 24px; line-height: 1.2;
   .media { min-height: 0; padding: 36px 24px 16px; }
   .media img { max-height: 200px; }
   .body { padding: 20px 20px 28px; }
-  .detail, .more { width: 100%; justify-content: center; }
+  .more { align-self: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .backdrop, .panel { animation: none; }

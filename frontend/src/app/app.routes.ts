@@ -18,6 +18,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/products/product-detail/product-detail').then(m => m.ProductDetail),
     title: 'Dumbo · Producto',
   },
+  {
+    path: 'carrito',
+    loadComponent: () => import('./features/cart/cart-page/cart-page').then(m => m.CartPage),
+    title: 'Dumbo · Carrito',
+  },
   // Sin enlace en la navegación: se abre solo con la URL /estado.
   { path: 'estado', component: SystemStatusPage, title: 'Dumbo · Estado del sistema' },
   { path: '**', redirectTo: '' },

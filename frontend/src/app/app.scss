@@ -2,7 +2,13 @@
 header { view-transition-name: site-header; background: var(--cream); }
 footer { view-transition-name: site-footer; }
 .header-top, .container, .footer-inner { width: 100%; max-width: 1328px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
-.header-top { padding-top: 16px; padding-bottom: 16px; }
+.header-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; padding-bottom: 16px; }
+.cart-link { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--mint-deep); border-radius: 999px; background: white; color: var(--green); font-size: 13px; font-weight: 700; text-decoration: none; transition: background 200ms ease, border-color 200ms ease; }
+.cart-link:hover { background: var(--mint); border-color: var(--sage); }
+.cart-link.active { background: var(--green); border-color: var(--green); color: white; }
+.cart-link svg { width: 22px; height: 22px; }
+.cart-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--lime); color: var(--forest); font-size: 12px; animation: bump 260ms var(--ease-spring); }
+@keyframes bump { from { transform: scale(.6); } }
 .brand { display: inline-flex; vertical-align: top; flex-direction: column; align-items: flex-start; min-height: 44px; text-decoration: none; color: var(--green); line-height: 1; }
 .brand-name { font-size: 39px; font-weight: 800; letter-spacing: -2px; color: var(--green); }
 .brand-name.small { font-size: 35px; }
@@ -33,8 +39,10 @@ main { flex: 1 0 auto; width: 100%; max-width: 1328px; margin: 26px auto 56px; p
 .footer :focus-visible { outline-color: var(--lime); }
 @media (max-width: 850px) { .footer-top { grid-template-columns: 1fr 1fr; gap: 28px; } }
 @media (max-width: 540px) {
+  .cart-label { display: none; }
+  .cart-link { padding: 0 12px; }
   .footer-inner { padding: 26px 20px 12px; }
   .footer-top { grid-template-columns: 1fr; gap: 25px; }
   .footer-bottom { flex-direction: column; align-items: flex-start; gap: 0; }
 }
-@media (prefers-reduced-motion: reduce) { nav a { transition: none; } }
+@media (prefers-reduced-motion: reduce) { nav a, .cart-link { transition: none; } .cart-count { animation: none; } }

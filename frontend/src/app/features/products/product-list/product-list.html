@@ -32,7 +32,19 @@
       <label class="search">
         <span class="sr-only">Buscar productos</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input #search type="search" name="q" placeholder="Buscar productos" autocomplete="off" [value]="filters().query" (input)="onSearch(search.value)" />
+        <input #search type="search" name="q" placeholder="Buscar productos" autocomplete="off"
+          role="combobox" aria-autocomplete="list" aria-controls="search-suggestions" [attr.aria-expanded]="showSuggestions()"
+          [attr.aria-activedescendant]="showSuggestions() && activeSuggestion() >= 0 ? 'suggestion-' + activeSuggestion() : null"
+          [value]="draft()" (input)="onSearch(search.value)" (keydown)="onSearchKeydown($event)" (focus)="suggestOpen.set(true)" (blur)="closeSuggestions()" />
+        <ul id="search-suggestions" class="suggestions" role="listbox" aria-label="Sugerencias" [hidden]="!showSuggestions()">
+          @for (product of suggestions(); track product.id; let i = $index) {
+            <li [id]="'suggestion-' + i" role="option" [attr.aria-selected]="i === activeSuggestion()" [class.active]="i === activeSuggestion()"
+              (mousedown)="$event.preventDefault()" (click)="openSuggestion(product)" (mouseenter)="activeSuggestion.set(i)">
+              <span class="suggestion-name">{{ product.name }}</span>
+              <span class="suggestion-meta">{{ product.category }} · {{ formatPrice(product.price) }}</span>
+            </li>
+          }
+        </ul>
       </label>
       <button type="button" class="toggle-filters" [attr.aria-expanded]="filtersOpen()" aria-controls="catalog-filters" (click)="filtersOpen.set(!filtersOpen())">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
@@ -64,10 +76,22 @@
           </select>
         </label>
         @if (activeFilters()) {
-          <button type="button" class="clear" (click)="clearFilters(); search.value = ''">Limpiar filtros</button>
+          <button type="button" class="clear" (click)="clearFilters()">Limpiar filtros</button>
         }
       </div>
     </form>
+  }
+
+  @if (filterChips().length && !loading()) {
+    <div class="active-filters" aria-label="Filtros activos" role="group">
+      @for (chip of filterChips(); track chip.id) {
+        <button type="button" class="filter-chip" (click)="removeChip(chip)">
+          {{ chip.label }}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+          <span class="sr-only">Quitar filtro</span>
+        </button>
+      }
+    </div>
   }
 
   @switch (state()) {
@@ -108,11 +132,11 @@
     }
     @case ('ready') {
       <ul class="grid content-in" role="list">
-        @for (product of visibleProducts(); track product.id; let i = $index) {
+        @for (product of pagedProducts(); track product.id; let i = $index) {
           <li class="card" data-qv-card appReveal [class.is-out]="product.stock <= 0" [style.--i]="i" [style.view-transition-name]="i < namedCards ? 'product-' + product.id : null">
             <div class="media">
               @if (product.imageUrl) {
-                <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
+                <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" decoding="async" appFallbackImage />
               } @else {
                 <span class="no-image">Sin imagen</span>
               }
@@ -130,11 +154,18 @@
               } @else {
                 <span class="availability out">Sin stock</span>
               }
+              <app-add-to-cart class="card-cart" [product]="product" />
             </div>
             <button type="button" class="hit" (click)="openQuickView(product, $event)"><span class="sr-only">Ver detalle de {{ product.name }}</span></button>
           </li>
         }
       </ul>
+      @if (remaining()) {
+        <div class="more-products">
+          <p>Mostrando {{ pagedProducts().length }} de {{ visibleProducts().length }}</p>
+          <button type="button" class="load-more" (click)="loadMore()">Cargar {{ remaining() < pageSize ? remaining() : pageSize }} más</button>
+        </div>
+      }
     }
   }
 </section>

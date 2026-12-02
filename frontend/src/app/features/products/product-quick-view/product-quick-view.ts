@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, effect, ElementRef, HostListener, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FallbackImageDirective } from '../../../shared/fallback-image.directive';
+import { AddToCart } from '../../cart/add-to-cart/add-to-cart';
 import { categoryTone } from '../../../shared/category-style';
 import { formatPrice } from '../../../shared/format-price';
 import { QuickViewService } from './quick-view.service';
@@ -10,7 +12,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
 /** Diálogo modal con el detalle de un producto ya cargado. Se monta una sola vez en la raíz de la app. */
 @Component({
   selector: 'app-product-quick-view',
-  imports: [RouterLink],
+  imports: [RouterLink, AddToCart, FallbackImageDirective],
   templateUrl: './product-quick-view.html',
   styleUrl: './product-quick-view.scss',
 })
