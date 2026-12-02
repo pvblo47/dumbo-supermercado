@@ -11,6 +11,7 @@ import { formatPrice } from '../../../shared/format-price';
 import { FallbackImageDirective } from '../../../shared/fallback-image.directive';
 import { RevealDirective } from '../../../shared/reveal.directive';
 import { AddToCart } from '../../cart/add-to-cart/add-to-cart';
+import { FavoriteButton } from '../../favorites/favorite-button/favorite-button';
 import { filterByCategory, normalizeText, summarizeCategories } from '../../home/home-selection';
 import { CatalogStateService } from '../catalog-state.service';
 import { QuickViewService } from '../product-quick-view/quick-view.service';
@@ -34,7 +35,7 @@ export interface ActiveFilterChip {
 
 @Component({
   selector: 'app-product-list',
-  imports: [RouterLink, Decor, RevealDirective, AddToCart, FallbackImageDirective],
+  imports: [RouterLink, Decor, RevealDirective, AddToCart, FavoriteButton, FallbackImageDirective],
   templateUrl: './product-list.html',
   styleUrl: './product-list.scss',
 })

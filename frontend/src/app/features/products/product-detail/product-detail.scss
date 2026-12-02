@@ -25,7 +25,8 @@ h1 { margin: 14px 0 6px; font-size: 36px; line-height: 1.15; letter-spacing: -.9
 .availability svg { width: 16px; height: 16px; }
 .availability.low { padding: 4px 10px; border-radius: 999px; background: #fbf1cf; color: #6d5410; }
 .availability.out { padding: 4px 10px; border-radius: 999px; background: #f6ece6; color: #7c4b36; }
-.detail-cart { max-width: 320px; margin-top: 22px; }
+.detail-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; margin-top: 22px; }
+.detail-cart { flex: 1 1 220px; max-width: 320px; }
 .facts { display: grid; gap: 0; width: 100%; margin: 22px 0 28px; border-top: 1px solid var(--line); }
 .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
 .facts dt { color: var(--muted); }

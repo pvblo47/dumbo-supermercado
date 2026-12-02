@@ -134,6 +134,7 @@
       <ul class="grid content-in" role="list">
         @for (product of pagedProducts(); track product.id; let i = $index) {
           <li class="card" data-qv-card appReveal [class.is-out]="product.stock <= 0" [style.--i]="i" [style.view-transition-name]="i < namedCards ? 'product-' + product.id : null">
+            <app-favorite-button class="card-fav" [product]="product" />
             <div class="media">
               @if (product.imageUrl) {
                 <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" decoding="async" appFallbackImage />

@@ -70,7 +70,10 @@
               </span>
             }
 
-            <app-add-to-cart class="detail-cart" size="large" [product]="item" />
+            <div class="detail-buy">
+              <app-add-to-cart class="detail-cart" size="large" [product]="item" />
+              <app-favorite-button [product]="item" [label]="true" />
+            </div>
 
             <dl class="facts">
               <div><dt>Código</dt><dd>{{ item.sku }}</dd></div>

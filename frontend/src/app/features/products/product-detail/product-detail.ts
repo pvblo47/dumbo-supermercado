@@ -12,6 +12,7 @@ import { FallbackImageDirective } from '../../../shared/fallback-image.directive
 import { formatPrice } from '../../../shared/format-price';
 import { normalizeText, summarizeCategories } from '../../home/home-selection';
 import { AddToCart } from '../../cart/add-to-cart/add-to-cart';
+import { FavoriteButton } from '../../favorites/favorite-button/favorite-button';
 import { relatedProducts } from '../catalog-filters';
 import { CatalogStateService } from '../catalog-state.service';
 
@@ -23,7 +24,7 @@ const RELATED_LIMIT = 4;
 // La API aún no expone GET /api/products/:id, por eso se busca en el listado.
 @Component({
   selector: 'app-product-detail',
-  imports: [RouterLink, Decor, AddToCart, FallbackImageDirective],
+  imports: [RouterLink, Decor, AddToCart, FavoriteButton, FallbackImageDirective],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })

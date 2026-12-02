@@ -28,7 +28,10 @@
         <p class="sku">Código {{ item.product.sku }}</p>
         <div class="actions">
           <a class="detail" [routerLink]="['/catalogo/producto', item.product.id]" (click)="view.close(false)">Ver ficha del producto</a>
-          <app-add-to-cart class="qv-cart outline" size="large" [product]="item.product" />
+          <div class="qv-buy">
+            <app-add-to-cart class="qv-cart outline" size="large" [product]="item.product" />
+            <app-favorite-button size="large" [product]="item.product" />
+          </div>
           <a class="more" routerLink="/catalogo" [queryParams]="{ categoria: item.product.category }" (click)="view.close(false)">
             Ver más de {{ item.product.category }}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>

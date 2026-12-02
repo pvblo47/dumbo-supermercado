@@ -1,0 +1,97 @@
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AccountAccessService } from '../../../core/auth/account-access.service';
+import { AccountSummary, ApiProblem, FieldErrors, RegisterRequest } from '../../../core/auth/account.model';
+import { toApiProblem } from '../../../core/auth/api-problem';
+import { passwordsMatch, strongPassword, WEAK_PASSWORD_MESSAGE } from '../../../core/auth/password-rules';
+import { Decor } from '../../../shared/decor/decor';
+import { LOGIN_PATH } from '../account-paths';
+import { PasswordField } from '../password-field/password-field';
+
+type Field = keyof RegisterRequest | 'confirm';
+
+const MESSAGES: Record<Field, Record<string, string>> = {
+  firstName: { required: 'Los nombres son obligatorios' },
+  lastName: { required: 'Los apellidos son obligatorios' },
+  email: { required: 'El correo es obligatorio', email: 'El correo no tiene un formato válido' },
+  phone: { required: 'El teléfono es obligatorio', pattern: 'Usa solo números, espacios y el signo +' },
+  password: { required: 'Elige una contraseña', weakPassword: WEAK_PASSWORD_MESSAGE },
+  confirm: { required: 'Repite la contraseña', mismatch: 'Las contraseñas no coinciden' },
+};
+
+@Component({
+  selector: 'app-register-page',
+  imports: [ReactiveFormsModule, RouterLink, Decor, PasswordField],
+  templateUrl: './register-page.html',
+  styleUrl: '../account-form.scss',
+})
+export class RegisterPage {
+  private readonly accounts = inject(AccountAccessService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly loginPath = LOGIN_PATH;
+
+  readonly form = new FormGroup({
+    firstName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
+    lastName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(255)] }),
+    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\+?[0-9 ]{8,20}$/)] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required, strongPassword] }),
+    confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  }, { validators: passwordsMatch });
+
+  readonly submitted = signal(false);
+  readonly sending = signal(false);
+  readonly problem = signal<ApiProblem | null>(null);
+  readonly serverErrors = signal<FieldErrors>({});
+  readonly created = signal<AccountSummary | null>(null);
+
+  error(field: Field): string | null {
+    const control = this.form.controls[field];
+    if (!control.touched && !this.submitted()) return null;
+    const server = field !== 'confirm' ? this.serverErrors()[field]?.[0] : undefined;
+    if (server) return server;
+    const errors = field === 'confirm' && this.form.hasError('mismatch') ? { mismatch: true, ...control.errors } : control.errors;
+    if (!errors) return null;
+    const key = Object.keys(errors).find(k => MESSAGES[field][k]) ?? Object.keys(errors)[0];
+    return MESSAGES[field][key] ?? 'Revisa este dato';
+  }
+
+  clearServerError(field: keyof RegisterRequest) {
+    if (!this.serverErrors()[field]) return;
+    const { [field]: _, ...rest } = this.serverErrors();
+    this.serverErrors.set(rest);
+  }
+
+  submit() {
+    this.submitted.set(true);
+    this.problem.set(null);
+    if (this.form.invalid || this.sending()) {
+      this.focusFirstError();
+      return;
+    }
+    const { confirm: _, ...value } = this.form.getRawValue();
+    const request: RegisterRequest = { ...value, email: value.email.trim(), firstName: value.firstName.trim(), lastName: value.lastName.trim(), phone: value.phone.trim() };
+
+    this.sending.set(true);
+    this.accounts.register(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: account => {
+        this.sending.set(false);
+        this.created.set(account);
+      },
+      error: error => {
+        this.sending.set(false);
+        const problem = toApiProblem(error);
+        this.serverErrors.set(problem.fieldErrors);
+        this.problem.set(problem);
+        if (Object.keys(problem.fieldErrors).length) queueMicrotask(() => this.focusFirstError());
+      },
+    });
+  }
+
+  private focusFirstError() {
+    const first = (['firstName', 'lastName', 'email', 'phone', 'password', 'confirm'] as Field[]).find(f => this.error(f));
+    if (first) document.querySelector<HTMLInputElement>(`[data-field="${first}"] input`)?.focus();
+  }
+}
