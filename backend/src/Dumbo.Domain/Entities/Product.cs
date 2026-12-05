@@ -9,5 +9,6 @@ public sealed class Product
     public required string Presentation { get; init; }
     public decimal Price { get; init; }
     public int Stock { get; init; }
+    public int StockMin { get; init; }
     public string? ImageUrl { get; init; }
 }

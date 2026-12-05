@@ -12,6 +12,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         {
             table.HasCheckConstraint("ck_products_price", "price >= 0");
             table.HasCheckConstraint("ck_products_stock", "stock >= 0");
+            table.HasCheckConstraint("ck_products_stock_min", "stock_min >= 0");
         });
         builder.HasIndex(product => product.Sku).IsUnique();
         builder.Property(product => product.Sku).HasMaxLength(80);
@@ -20,5 +21,6 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(product => product.Presentation).HasMaxLength(100);
         builder.Property(product => product.Price).HasPrecision(12, 2);
         builder.Property(product => product.ImageUrl).HasMaxLength(2048);
+        builder.Property(product => product.StockMin).HasDefaultValue(0);
     }
 }
