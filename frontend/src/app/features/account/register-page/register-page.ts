@@ -1,11 +1,13 @@
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { AccountAccessService } from '../../../core/auth/account-access.service';
 import { AccountSummary, ApiProblem, FieldErrors, RegisterRequest } from '../../../core/auth/account.model';
 import { toApiProblem } from '../../../core/auth/api-problem';
 import { passwordsMatch, strongPassword, WEAK_PASSWORD_MESSAGE } from '../../../core/auth/password-rules';
+import { SessionService } from '../../../core/auth/session.service';
 import { Decor } from '../../../shared/decor/decor';
 import { LOGIN_PATH } from '../account-paths';
 import { PasswordField } from '../password-field/password-field';
@@ -33,6 +35,7 @@ const MESSAGES: Record<Field, Record<string, string>> = {
 })
 export class RegisterPage {
   private readonly accounts = inject(AccountAccessService);
+  private readonly session = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
@@ -55,6 +58,10 @@ export class RegisterPage {
   readonly problem = signal<ApiProblem | null>(null);
   readonly serverErrors = signal<FieldErrors>({});
   readonly created = signal<AccountSummary | null>(null);
+  protected readonly signedIn = computed(() => {
+    const account = this.created();
+    return account !== null && this.session.current()?.account.id === account.id;
+  });
 
   error(field: Field): string | null {
     const control = this.form.controls[field];
@@ -112,7 +119,14 @@ export class RegisterPage {
     if (!request || !this.dialog().nativeElement.open || this.sending()) return;
 
     this.sending.set(true);
-    this.accounts.register(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.accounts.register(request).pipe(
+      switchMap(account => this.session.login(request.email, request.password).pipe(
+        map(() => account),
+        // El alta ya persistió. Una falla de sesión debe ofrecer el acceso manual.
+        catchError(() => of(account)),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: account => {
         this.sending.set(false);
         this.dialog().nativeElement.close();

@@ -16,10 +16,17 @@
       <div class="done" role="status">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg></span>
         <h2>¡Listo, {{ account.firstName }}!</h2>
-        <p>Tu cuenta quedó creada con el correo <strong>{{ account.email }}</strong>. Ya puedes iniciar sesión con tu contraseña.</p>
+        <p>
+          Tu cuenta quedó creada con el correo <strong>{{ account.email }}</strong>.
+          @if (signedIn()) { Ya iniciaste sesión. } @else { Puedes iniciar sesión con tu contraseña. }
+        </p>
         <div class="actions">
-          <a class="button primary" [routerLink]="loginPath">Iniciar sesión</a>
-          <a class="button ghost" routerLink="/catalogo">Ver productos</a>
+          @if (signedIn()) {
+            <a class="button primary" routerLink="/catalogo">Ver productos</a>
+          } @else {
+            <a class="button primary" [routerLink]="loginPath">Iniciar sesión</a>
+            <a class="button ghost" routerLink="/catalogo">Ver productos</a>
+          }
         </div>
       </div>
     } @else if (draft(); as data) {

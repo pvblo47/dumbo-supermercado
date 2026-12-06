@@ -2,12 +2,20 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { SessionService } from '../../../core/auth/session.service';
 import { RegisterPage } from './register-page';
+
+const registered = {
+  id: '1', email: 'ana@dumbo.cl', firstName: 'Ana', lastName: 'Soto', phone: '+56912345678',
+  role: 'Client', status: 'Active',
+};
 
 describe('RegisterPage', () => {
   beforeEach(() => TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
   }));
+
+  afterEach(() => TestBed.inject(SessionService).signOut());
 
   const render = () => {
     const fixture = TestBed.createComponent(RegisterPage);
@@ -88,7 +96,7 @@ describe('RegisterPage', () => {
     expect(el.querySelector<HTMLInputElement>('[data-field=password] input')?.type).toBe('password');
   });
 
-  it('solo registra al aceptar la confirmación final y mantiene la contraseña fuera de la revisión', () => {
+  it('inicia sesión después de confirmar el alta y mantiene la contraseña fuera de la revisión', () => {
     const { fixture, page, el, http } = render();
     fill(page);
     page.submit();
@@ -96,16 +104,44 @@ describe('RegisterPage', () => {
     expect(el.textContent).toContain('Revisa tus datos');
     expect(el.textContent).not.toContain('Dumbo2026x');
     http.expectNone('/api/auth/register');
+    http.expectNone('/api/auth/login');
     (el.querySelector('.actions .primary') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('dialog')!.open).toBeTrue();
     http.expectNone('/api/auth/register');
+    http.expectNone('/api/auth/login');
     (el.querySelector('dialog .primary') as HTMLButtonElement).click();
     const request = http.expectOne('/api/auth/register');
     expect(request.request.body).toEqual({ firstName: 'Ana', lastName: 'Soto', email: 'ana@dumbo.cl', phone: '+56912345678', password: 'Dumbo2026x' });
-    request.flush({ id: '1', email: 'ana@dumbo.cl', firstName: 'Ana', lastName: 'Soto', phone: '+56912345678', role: 'Client', status: 'Active' }, { status: 201, statusText: 'Created' });
+    http.expectNone('/api/auth/login');
+    request.flush(registered, { status: 201, statusText: 'Created' });
+    const login = http.expectOne({ url: '/api/auth/login', method: 'POST' });
+    expect(login.request.body).toEqual({ email: 'ana@dumbo.cl', password: 'Dumbo2026x' });
+    login.flush({
+      accessToken: 'jwt-de-prueba', tokenType: 'Bearer',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(), account: registered,
+    });
     fixture.detectChanges();
     expect(el.textContent).toContain('¡Listo, Ana!');
+    expect(el.textContent).toContain('Ya iniciaste sesión');
+    expect(el.querySelector('.done a.primary')?.getAttribute('href')).toBe('/catalogo');
+    expect(TestBed.inject(SessionService).current()?.account.id).toBe(registered.id);
+  });
+
+  it('conserva el alta y ofrece el inicio manual si falla la sesión automática', () => {
+    const { fixture, page, el, http } = render();
+    fill(page);
+    page.submit();
+    fixture.detectChanges();
+    (el.querySelector('.actions .primary') as HTMLButtonElement).click();
+    (el.querySelector('dialog .primary') as HTMLButtonElement).click();
+    http.expectOne('/api/auth/register').flush(registered, { status: 201, statusText: 'Created' });
+    http.expectOne('/api/auth/login').flush(null, { status: 503, statusText: 'Service Unavailable' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Tu cuenta quedó creada');
+    expect(el.querySelector('.done a.primary')?.getAttribute('href')).toBe('/login');
+    expect(TestBed.inject(SessionService).current()).toBeNull();
+    http.expectNone('/api/auth/register');
   });
 
   it('permite cancelar en ambas etapas sin registrar ni perder los datos', () => {
@@ -123,6 +159,7 @@ describe('RegisterPage', () => {
     expect(el.querySelector('form')).not.toBeNull();
     expect(page.form.value.email).toBe('ana@dumbo.cl');
     http.expectNone('/api/auth/register');
+    http.expectNone('/api/auth/login');
   });
 
   it('ofrece recuperar la contraseña si el correo ya está registrado', () => {
