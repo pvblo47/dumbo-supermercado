@@ -1,0 +1,74 @@
+<section class="account">
+  <div class="intro">
+    <app-decor kind="blob-a" class="intro-blob" />
+    <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />TU CUENTA</span>
+    <h1>Crea tu cuenta Dumbo</h1>
+    <p>Regístrate con tu correo para comprar en línea y revisar tus pedidos cuando quieras.</p>
+    <ul class="perks">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.4L21 8H6.2" /></svg>Tu carrito te espera en cualquier dispositivo</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 3.8 4 7.2 4c2 0 3.5 1.1 4.8 2.8C13.3 5.1 14.8 4 16.8 4c3.4 0 5.6 3.2 4.4 6.6C19.5 15.4 12 20 12 20Z" /></svg>Guarda tus productos favoritos</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Tus datos protegidos con una contraseña segura</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    @if (created(); as account) {
+      <div class="done" role="status">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg></span>
+        <h2>¡Listo, {{ account.firstName }}!</h2>
+        <p>Tu cuenta quedó creada con el correo <strong>{{ account.email }}</strong>. Ya puedes iniciar sesión con tu contraseña.</p>
+        <div class="actions">
+          <a class="button primary" [routerLink]="loginPath">Iniciar sesión</a>
+          <a class="button ghost" routerLink="/catalogo">Ver productos</a>
+        </div>
+      </div>
+    } @else {
+      <h2>Tus datos</h2>
+      <p class="lead">Todos los campos son obligatorios.</p>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (problem(); as p) {
+          <p class="alert" role="alert">
+            {{ p.message }}
+            @if (p.code === 'EMAIL_ALREADY_REGISTERED') {
+              ¿Es tuyo? <a [routerLink]="loginPath">Inicia sesión</a> o <a routerLink="/recuperar-contrasena" [queryParams]="{ correo: form.controls.email.value }">recupera tu contraseña</a>.
+            }
+          </p>
+        }
+        <div class="row">
+          <label class="field" data-field="firstName">
+            <span>Nombres</span>
+            <input formControlName="firstName" autocomplete="given-name" maxlength="100" [attr.aria-invalid]="!!error('firstName')" [attr.aria-describedby]="error('firstName') ? 'firstName-error' : null" (input)="clearServerError('firstName')" />
+            @if (error('firstName'); as message) { <p id="firstName-error" class="error">{{ message }}</p> }
+          </label>
+          <label class="field" data-field="lastName">
+            <span>Apellidos</span>
+            <input formControlName="lastName" autocomplete="family-name" maxlength="100" [attr.aria-invalid]="!!error('lastName')" [attr.aria-describedby]="error('lastName') ? 'lastName-error' : null" (input)="clearServerError('lastName')" />
+            @if (error('lastName'); as message) { <p id="lastName-error" class="error">{{ message }}</p> }
+          </label>
+        </div>
+        <label class="field" data-field="email">
+          <span>Correo electrónico</span>
+          <input type="email" formControlName="email" autocomplete="email" inputmode="email" maxlength="255" placeholder="nombre@correo.cl" [attr.aria-invalid]="!!error('email')" [attr.aria-describedby]="error('email') ? 'email-error' : null" (input)="clearServerError('email')" />
+          @if (error('email'); as message) { <p id="email-error" class="error">{{ message }}</p> }
+        </label>
+        <label class="field" data-field="phone">
+          <span>Teléfono</span>
+          <input type="tel" formControlName="phone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+56 9 1234 5678" [attr.aria-invalid]="!!error('phone')" [attr.aria-describedby]="error('phone') ? 'phone-error' : 'phone-hint'" (input)="clearServerError('phone')" />
+          @if (error('phone'); as message) { <p id="phone-error" class="error">{{ message }}</p> } @else { <p id="phone-hint" class="hint">Te contactaremos solo por tus pedidos.</p> }
+        </label>
+        <div data-field="password">
+          <app-password-field [control]="form.controls.password" [invalid]="!!error('password')" errorId="password-error" (input)="clearServerError('password')" />
+          @if (error('password'); as message) { <p id="password-error" class="error">{{ message }}</p> }
+        </div>
+        <div data-field="confirm">
+          <app-password-field label="Repite la contraseña" [control]="form.controls.confirm" [showRules]="false" [invalid]="!!error('confirm')" errorId="confirm-error" />
+          @if (error('confirm'); as message) { <p id="confirm-error" class="error">{{ message }}</p> }
+        </div>
+        <button type="submit" class="submit" [disabled]="sending()">
+          @if (sending()) { <span class="spinner" aria-hidden="true"></span> Creando cuenta... } @else { Crear cuenta }
+        </button>
+      </form>
+      <p class="alt">¿Ya tienes cuenta? <a [routerLink]="loginPath">Inicia sesión</a></p>
+    }
+  </div>
+</section>

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Product } from '../../../core/api/product.model';
+import { CATALOG_STATE_KEY, CatalogStateService } from '../catalog-state.service';
 import { ProductDetail } from './product-detail';
 
 const products: Product[] = [
@@ -19,6 +20,7 @@ describe('ProductDetail', () => {
   const text = () => root().textContent ?? '';
 
   beforeEach(async () => {
+    sessionStorage.removeItem(CATALOG_STATE_KEY);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -30,7 +32,10 @@ describe('ProductDetail', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    sessionStorage.removeItem(CATALOG_STATE_KEY);
+  });
 
   const open = async (id: number, response: Product[] | null = products) => {
     await harness.navigateByUrl(`/catalogo/producto/${id}`);
@@ -92,5 +97,26 @@ describe('ProductDetail', () => {
     await TestBed.inject(Router).navigateByUrl('/catalogo/producto/2');
     harness.detectChanges();
     expect(root().querySelector('h1')!.textContent).toContain('Yogur batido');
+  });
+
+  it('vuelve al catálogo con la búsqueda y los filtros que tenía', async () => {
+    TestBed.inject(CatalogStateService).remember({ q: 'leche', stock: '1', min: null });
+    await open(1);
+    const back = root().querySelector('a.back') as HTMLAnchorElement;
+    const href = decodeURIComponent(back.getAttribute('href')!);
+    expect(href).toBe('/catalogo?q=leche&stock=1');
+    expect(decodeURIComponent(root().querySelector('.crumbs a')!.getAttribute('href')!)).toBe('/catalogo?q=leche&stock=1');
+  });
+
+  it('no muestra "Volver a los resultados" si no había filtros', async () => {
+    await open(1);
+    expect(root().querySelector('a.back')).toBeNull();
+    expect(root().querySelector('.crumbs a')!.getAttribute('href')).toBe('/catalogo');
+  });
+
+  it('no repite el formato en la tabla de datos', async () => {
+    await open(1);
+    const labels = Array.from(root().querySelectorAll('.facts dt')).map(dt => dt.textContent);
+    expect(labels).toEqual(['Código', 'Categoría']);
   });
 });

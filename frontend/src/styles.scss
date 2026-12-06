@@ -52,6 +52,9 @@ html.qv-open { overflow: hidden; }
 .primary:hover { background: var(--forest); }
 .secondary { border: 1px solid var(--mint-deep); background: var(--mint); color: var(--green); }
 
+/* Reemplazo de una foto que no cargó (directiva appFallbackImage). */
+.img-fallback { display: grid; place-items: center; width: min(116px, 80%); aspect-ratio: 5 / 6; border-radius: 8px; background: var(--paper); color: var(--muted); font-size: 11px; }
+
 /* Esqueletos de carga. */
 .sk { position: relative; display: block; overflow: hidden; border-radius: 6px; background: #edf0e5; }
 .sk.light { background: #ffffff26; }

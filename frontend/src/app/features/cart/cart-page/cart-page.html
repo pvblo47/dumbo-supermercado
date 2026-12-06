@@ -1,0 +1,54 @@
+<section class="cart" aria-labelledby="cart-title">
+  <div class="heading">
+    <app-decor kind="blob-a" class="heading-blob" />
+    <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />TU COMPRA</span>
+    <h1 id="cart-title">Carrito</h1>
+    <p class="count" aria-live="polite">
+      @if (cart.count()) {
+        {{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}
+      } @else {
+        Tu carrito está vacío
+      }
+    </p>
+  </div>
+
+  @if (cart.lines().length) {
+    <div class="layout">
+      <ul class="lines" role="list">
+        @for (line of cart.lines(); track line.product.id) {
+          <li class="line">
+            <a class="thumb" [routerLink]="['/catalogo/producto', line.product.id]" tabindex="-1" aria-hidden="true">
+              @if (line.product.imageUrl) {
+                <img [src]="line.product.imageUrl" alt="" appFallbackImage />
+              } @else {
+                <span class="no-image">Sin imagen</span>
+              }
+            </a>
+            <div class="info">
+              <a class="name" [routerLink]="['/catalogo/producto', line.product.id]">{{ line.product.name }}</a>
+              <p class="presentation">{{ line.product.presentation }} · {{ formatPrice(line.product.price) }} c/u</p>
+              <button type="button" class="remove" (click)="cart.remove(line.product.id)">Eliminar<span class="sr-only"> {{ line.product.name }}</span></button>
+            </div>
+            <div class="qty"><app-add-to-cart [product]="line.product" /></div>
+            <strong class="subtotal">{{ formatPrice(line.product.price * line.quantity) }}</strong>
+          </li>
+        }
+      </ul>
+
+      <aside class="summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Resumen</h2>
+        <div class="row"><span>Productos</span><span>{{ cart.count() }}</span></div>
+        <div class="row total"><span>Total estimado</span><strong>{{ formatPrice(cart.total()) }}</strong></div>
+        <p class="note">El pago en línea estará disponible pronto. El total final se confirma al pagar.</p>
+        <a class="secondary-link" routerLink="/catalogo">Seguir comprando</a>
+        <button type="button" class="clear" (click)="cart.clear()">Vaciar carrito</button>
+      </aside>
+    </div>
+  } @else {
+    <div class="message">
+      <h2>Aún no agregas productos</h2>
+      <p>Explora el catálogo y agrega lo que necesites.</p>
+      <a class="primary" routerLink="/catalogo">Ver productos</a>
+    </div>
+  }
+</section>
