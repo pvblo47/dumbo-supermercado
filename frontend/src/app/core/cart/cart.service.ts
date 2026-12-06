@@ -18,7 +18,7 @@ export interface CartLine {
   lineTotal: number;
 }
 
-interface CartSummary {
+export interface CartSummary {
   items: CartLine[];
   itemCount: number;
   total: number;

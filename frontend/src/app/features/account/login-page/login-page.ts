@@ -43,7 +43,7 @@ export class LoginPage {
       next: () => {
         const destination = this.route.snapshot.queryParamMap.get('volver');
         // Solo rutas internas de la tienda. El carrito nunca se modifica al volver del login.
-        const safe = destination && /^\/(?:catalogo(?:\/producto\/[0-9]+)?|carrito|favoritos)(?:\?|$)/.test(destination)
+        const safe = destination && /^\/(?:catalogo(?:\/producto\/[0-9]+)?|carrito|favoritos|compra\/revision)(?:\?|$)/.test(destination)
           ? destination : '/catalogo';
         void this.router.navigateByUrl(safe).finally(() => this.sending.set(false));
       },

@@ -24,6 +24,11 @@ export const routes: Routes = [
     title: 'Dumbo · Carrito',
   },
   {
+    path: 'compra/revision',
+    loadComponent: () => import('./features/cart/checkout-review-page/checkout-review-page').then(m => m.CheckoutReviewPage),
+    title: 'Dumbo · Revisión de compra',
+  },
+  {
     path: 'favoritos',
     loadComponent: () => import('./features/favorites/favorites-page/favorites-page').then(m => m.FavoritesPage),
     title: 'Dumbo · Favoritos',

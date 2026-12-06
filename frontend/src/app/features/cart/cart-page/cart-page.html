@@ -54,7 +54,8 @@
         <h2 id="summary-title">Resumen</h2>
         <div class="row"><span>Productos</span><span>{{ cart.count() }}</span></div>
         <div class="row total"><span>Total estimado</span><strong>{{ formatPrice(cart.total()) }}</strong></div>
-        <p class="note">El pago en línea estará disponible pronto. El total final se confirma al pagar.</p>
+        <p class="note">Revisa el precio y el stock vigentes antes de continuar.</p>
+        <a class="primary review-link" routerLink="/compra/revision">Revisar compra</a>
         <a class="secondary-link" routerLink="/catalogo">Seguir comprando</a>
         <button type="button" class="clear" [disabled]="cart.busy()" (click)="cart.clear()">Vaciar carrito</button>
       </aside>

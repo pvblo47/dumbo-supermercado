@@ -1,0 +1,81 @@
+@let current = session.current();
+<section class="cart review" aria-labelledby="review-title">
+  <div class="heading">
+    <app-decor kind="blob-a" class="heading-blob" />
+    <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />TU COMPRA</span>
+    <h1 id="review-title">Revisión de compra</h1>
+    <p class="count">Revisa los productos, la disponibilidad y el total actualizado.</p>
+  </div>
+
+  @if (session.restoring()) {
+    <div class="message" role="status">Estamos verificando tu sesión.</div>
+  } @else if (!current) {
+    <div class="message">
+      <h2>Inicia sesión para revisar tu compra</h2>
+      <a class="primary" routerLink="/login" [queryParams]="{ volver: '/compra/revision' }">Iniciar sesión</a>
+    </div>
+  } @else if (current.account.role !== 'Client') {
+    <div class="message">
+      <h2>La revisión de compra requiere una cuenta de cliente</h2>
+      <a class="primary" routerLink="/catalogo">Volver al catálogo</a>
+    </div>
+  } @else if (result()?.error; as error) {
+    <div class="message">
+      <h2>No pudimos revisar la compra</h2>
+      <p role="alert">{{ error }}</p>
+      <button type="button" class="primary" (click)="retry()">Reintentar</button>
+    </div>
+  } @else if (result()?.review; as review) {
+    @if (review.cart.items.length) {
+      @if (review.issue; as issue) {
+        <p class="review-warning" role="alert">{{ issue.message }}</p>
+      }
+
+      <div class="layout">
+        <ul class="lines" role="list" aria-label="Productos de la compra">
+          @for (line of review.cart.items; track line.productId) {
+            <li class="line" [class.line-unavailable]="line.quantity > line.availableStock">
+              <div class="thumb" aria-hidden="true">
+                @if (line.imageUrl) {
+                  <img [src]="line.imageUrl" alt="" appFallbackImage />
+                } @else {
+                  <span class="no-image">Sin imagen</span>
+                }
+              </div>
+              <div class="info">
+                <span class="name">{{ line.name }}</span>
+                <p class="presentation">{{ line.presentation }} · {{ formatPrice(line.unitPrice) }} c/u</p>
+                @if (line.quantity > line.availableStock) {
+                  <p class="stock-warning">
+                    @if (line.availableStock === 0) { Agotado } @else { Stock disponible: {{ line.availableStock }} }
+                  </p>
+                }
+              </div>
+              <span class="qty">{{ line.quantity }} {{ line.quantity === 1 ? 'unidad' : 'unidades' }}</span>
+              <strong class="subtotal">{{ formatPrice(line.lineTotal) }}</strong>
+            </li>
+          }
+        </ul>
+
+        <aside class="summary" aria-labelledby="review-summary">
+          <h2 id="review-summary">Resumen</h2>
+          <div class="row"><span>Unidades</span><span>{{ review.cart.itemCount }}</span></div>
+          <div class="row total"><span>Total revisado</span><strong>{{ formatPrice(review.cart.total) }}</strong></div>
+          @if (review.canProceed) {
+            <p class="note">Hay stock para las cantidades indicadas. El pago en línea estará disponible próximamente.</p>
+          } @else {
+            <p class="note">Ajusta las cantidades en tu carrito para continuar.</p>
+          }
+          <a class="secondary-link" routerLink="/carrito">Volver al carrito</a>
+        </aside>
+      </div>
+    } @else {
+      <div class="message">
+        <h2>{{ review.issue?.message || 'Tu carrito está vacío' }}</h2>
+        <a class="primary" routerLink="/catalogo">Ver productos</a>
+      </div>
+    }
+  } @else {
+    <div class="message" role="status">Estamos comprobando el precio y el stock.</div>
+  }
+</section>
