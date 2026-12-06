@@ -5,7 +5,11 @@
       <span class="brand-sub">SUPERMERCADOS</span>
     </a>
     <div class="header-actions">
-    <a class="account-link" routerLink="/registro" routerLinkActive="active" ariaCurrentWhenActive="page">Crear cuenta</a>
+    @if (session.current()) {
+      <button type="button" class="account-link sign-out" (click)="session.signOut()">Cerrar sesión</button>
+    } @else if (!session.restoring()) {
+      <a class="account-link" routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Iniciar sesión</a>
+    }
     <a class="cart-link fav-link" routerLink="/favoritos" routerLinkActive="active" ariaCurrentWhenActive="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 3.8 4 7.2 4c2 0 3.5 1.1 4.8 2.8C13.3 5.1 14.8 4 16.8 4c3.4 0 5.6 3.2 4.4 6.6C19.5 15.4 12 20 12 20Z" /></svg>
       <span class="cart-label">Favoritos</span>
@@ -64,4 +68,15 @@
     </div>
   </div>
 </footer>
+@if (cart.notice(); as notice) {
+  <aside class="cart-notice" [class.cart-notice-error]="notice.kind === 'error'" aria-label="Aviso del carrito">
+    <p [attr.role]="notice.kind === 'error' ? 'alert' : 'status'">{{ notice.message }}</p>
+    @if (notice.kind === 'added') {
+      <a routerLink="/carrito" (click)="cart.dismissNotice()">Ver carrito</a>
+      <button type="button" (click)="cart.dismissNotice()">Seguir comprando</button>
+    } @else {
+      <button type="button" (click)="cart.dismissNotice()">Cerrar aviso</button>
+    }
+  </aside>
+}
 <app-product-quick-view />

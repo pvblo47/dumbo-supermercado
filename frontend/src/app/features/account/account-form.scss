@@ -61,3 +61,21 @@ div[data-field] { display: grid; gap: 6px; }
   .field input, .submit { transition: none; }
   .spinner { animation-duration: 2s; }
 }
+
+.review-data { display: grid; gap: 12px; margin: 0 0 20px; }
+.review-data div { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.review-data dt { color: var(--muted); font-size: 13px; }
+.review-data dd { margin: 3px 0 0; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.confirmation {
+  width: min(430px, calc(100vw - 28px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: white;
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+.confirmation::backdrop { background: rgba(18, 48, 31, .55); }
+.confirmation h2 { margin: 0 0 10px; font-size: 21px; }
+.confirmation p { margin: 0 0 18px; color: var(--muted); overflow-wrap: anywhere; }
+.confirmation button:disabled { opacity: .65; cursor: progress; }

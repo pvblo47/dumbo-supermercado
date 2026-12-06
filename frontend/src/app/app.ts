@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { SessionService } from './core/auth/session.service';
 import { CartService } from './core/cart/cart.service';
 import { FavoritesService } from './core/favorites/favorites.service';
 import { ProductQuickView } from './features/products/product-quick-view/product-quick-view';
@@ -16,6 +17,7 @@ import { prefersReducedMotion } from './shared/motion';
 export class App {
   private readonly document = inject(DOCUMENT);
   protected readonly cart = inject(CartService);
+  protected readonly session = inject(SessionService);
   protected readonly favorites = inject(FavoritesService);
 
   scrollToTop(event: Event) {

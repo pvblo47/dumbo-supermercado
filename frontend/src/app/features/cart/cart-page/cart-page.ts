@@ -14,5 +14,9 @@ import { AddToCart } from '../add-to-cart/add-to-cart';
 })
 export class CartPage {
   protected readonly cart = inject(CartService);
-  protected readonly formatPrice = formatPrice;
+  protected readonly formatPrice = (amount: number) => formatPrice(amount, true);
+
+  constructor() {
+    void this.cart.refresh();
+  }
 }

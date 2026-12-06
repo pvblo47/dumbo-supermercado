@@ -11,6 +11,13 @@ export interface AccountSummary {
   status: AccountStatus;
 }
 
+export interface LoginResponse {
+  accessToken: string;
+  tokenType: 'Bearer';
+  expiresAt: string;
+  account: AccountSummary;
+}
+
 export interface RegisterRequest {
   email: string;
   firstName: string;

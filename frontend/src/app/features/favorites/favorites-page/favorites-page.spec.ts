@@ -1,3 +1,4 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -15,7 +16,7 @@ describe('FavoritesPage', () => {
     localStorage.removeItem(FAVORITES_STORAGE_KEY);
     getProducts = jasmine.createSpy('getProducts').and.returnValue(of([{ ...leche, price: 1290 }]));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ProductService, useValue: { getProducts } }],
+      providers: [provideRouter([]), provideHttpClient(), { provide: ProductService, useValue: { getProducts } }],
     });
   });
   afterEach(() => localStorage.removeItem(FAVORITES_STORAGE_KEY));

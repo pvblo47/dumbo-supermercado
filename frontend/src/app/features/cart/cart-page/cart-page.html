@@ -3,34 +3,49 @@
     <app-decor kind="blob-a" class="heading-blob" />
     <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />TU COMPRA</span>
     <h1 id="cart-title">Carrito</h1>
-    <p class="count" aria-live="polite">
-      @if (cart.count()) {
-        {{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}
-      } @else {
-        Tu carrito está vacío
-      }
-    </p>
+    @if (cart.canUseCart() && !cart.loading() && !cart.loadError()) {
+      <p class="count" aria-live="polite">{{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}</p>
+    }
   </div>
 
-  @if (cart.lines().length) {
+  @if (cart.restoring() || cart.loading()) {
+    <div class="message" role="status">Estamos cargando tu carrito.</div>
+  } @else if (!cart.signedIn()) {
+    <div class="message">
+      <h2>Inicia sesión para ver tu carrito</h2>
+      <a class="primary" routerLink="/login" [queryParams]="{ volver: '/carrito' }">Iniciar sesión</a>
+    </div>
+  } @else if (!cart.canUseCart()) {
+    <div class="message"><h2>El carrito requiere una cuenta de cliente</h2></div>
+  } @else if (cart.loadError()) {
+    <div class="message">
+      <p role="alert">{{ cart.loadError() }}</p>
+      <button type="button" class="primary" [disabled]="cart.busy()" (click)="cart.refresh()">Reintentar</button>
+    </div>
+  } @else if (cart.lines().length) {
     <div class="layout">
       <ul class="lines" role="list">
-        @for (line of cart.lines(); track line.product.id) {
+        @for (line of cart.lines(); track line.productId) {
           <li class="line">
-            <a class="thumb" [routerLink]="['/catalogo/producto', line.product.id]" tabindex="-1" aria-hidden="true">
-              @if (line.product.imageUrl) {
-                <img [src]="line.product.imageUrl" alt="" appFallbackImage />
+            <a class="thumb" [routerLink]="['/catalogo/producto', line.productId]" tabindex="-1" aria-hidden="true">
+              @if (line.imageUrl) {
+                <img [src]="line.imageUrl" alt="" appFallbackImage />
               } @else {
                 <span class="no-image">Sin imagen</span>
               }
             </a>
             <div class="info">
-              <a class="name" [routerLink]="['/catalogo/producto', line.product.id]">{{ line.product.name }}</a>
-              <p class="presentation">{{ line.product.presentation }} · {{ formatPrice(line.product.price) }} c/u</p>
-              <button type="button" class="remove" (click)="cart.remove(line.product.id)">Eliminar<span class="sr-only"> {{ line.product.name }}</span></button>
+              <a class="name" [routerLink]="['/catalogo/producto', line.productId]">{{ line.name }}</a>
+              <p class="presentation">{{ line.presentation }} · {{ formatPrice(line.unitPrice) }} c/u</p>
+              @if (line.availableStock === 0) {
+                <p class="stock-warning">Agotado</p>
+              } @else if (line.quantity > line.availableStock) {
+                <p class="stock-warning">Stock disponible: {{ line.availableStock }}</p>
+              }
+              <button type="button" class="remove" [disabled]="cart.busy()" (click)="cart.remove(line.productId)">Quitar<span class="sr-only"> {{ line.name }}</span></button>
             </div>
-            <div class="qty"><app-add-to-cart [product]="line.product" /></div>
-            <strong class="subtotal">{{ formatPrice(line.product.price * line.quantity) }}</strong>
+            <div class="qty"><app-add-to-cart [product]="{ id: line.productId, name: line.name, stock: line.availableStock }" [editing]="true" /></div>
+            <strong class="subtotal">{{ formatPrice(line.lineTotal) }}</strong>
           </li>
         }
       </ul>
@@ -41,7 +56,7 @@
         <div class="row total"><span>Total estimado</span><strong>{{ formatPrice(cart.total()) }}</strong></div>
         <p class="note">El pago en línea estará disponible pronto. El total final se confirma al pagar.</p>
         <a class="secondary-link" routerLink="/catalogo">Seguir comprando</a>
-        <button type="button" class="clear" (click)="cart.clear()">Vaciar carrito</button>
+        <button type="button" class="clear" [disabled]="cart.busy()" (click)="cart.clear()">Vaciar carrito</button>
       </aside>
     </div>
   } @else {

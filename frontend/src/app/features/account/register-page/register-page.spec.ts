@@ -37,10 +37,19 @@ describe('RegisterPage', () => {
     expect(el.textContent).toContain('Las contraseñas no coinciden');
   });
 
-  it('registra la cuenta sin enviar la confirmación y muestra el resultado', () => {
+  it('solo registra al aceptar la confirmación final y mantiene la contraseña fuera de la revisión', () => {
     const { fixture, page, el, http } = render();
     fill(page);
     page.submit();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Revisa tus datos');
+    expect(el.textContent).not.toContain('Dumbo2026x');
+    http.expectNone('/api/auth/register');
+    (el.querySelector('.actions .primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('dialog')!.open).toBeTrue();
+    http.expectNone('/api/auth/register');
+    (el.querySelector('dialog .primary') as HTMLButtonElement).click();
     const request = http.expectOne('/api/auth/register');
     expect(request.request.body).toEqual({ firstName: 'Ana', lastName: 'Soto', email: 'ana@dumbo.cl', phone: '+56912345678', password: 'Dumbo2026x' });
     request.flush({ id: '1', email: 'ana@dumbo.cl', firstName: 'Ana', lastName: 'Soto', phone: '+56912345678', role: 'Client', status: 'Active' }, { status: 201, statusText: 'Created' });
@@ -48,10 +57,30 @@ describe('RegisterPage', () => {
     expect(el.textContent).toContain('¡Listo, Ana!');
   });
 
+  it('permite cancelar en ambas etapas sin registrar ni perder los datos', () => {
+    const { fixture, page, el, http } = render();
+    fill(page);
+    page.submit();
+    fixture.detectChanges();
+    (el.querySelector('.actions .primary') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (el.querySelector('dialog .ghost') as HTMLButtonElement).click();
+    expect(el.querySelector('dialog')!.open).toBeFalse();
+    http.expectNone('/api/auth/register');
+    (el.querySelector('.actions .ghost') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('form')).not.toBeNull();
+    expect(page.form.value.email).toBe('ana@dumbo.cl');
+    http.expectNone('/api/auth/register');
+  });
+
   it('ofrece recuperar la contraseña si el correo ya está registrado', () => {
     const { fixture, page, el, http } = render();
     fill(page);
     page.submit();
+    fixture.detectChanges();
+    (el.querySelector('.actions .primary') as HTMLButtonElement).click();
+    (el.querySelector('dialog .primary') as HTMLButtonElement).click();
     http.expectOne('/api/auth/register').flush(
       { title: 'El correo ya está registrado', status: 409, code: 'EMAIL_ALREADY_REGISTERED', errors: { email: ['El correo ya está registrado'] } },
       { status: 409, statusText: 'Conflict' });
