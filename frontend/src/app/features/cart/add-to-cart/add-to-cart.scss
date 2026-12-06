@@ -1,0 +1,26 @@
+:host { position: relative; z-index: 2; display: block; width: 100%; }
+.add, .stepper { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; border-radius: 999px; font: 700 13px Arial, sans-serif; }
+.add { gap: 6px; padding: 0 14px; border: 0; background: var(--green); color: white; cursor: pointer; transition: background 200ms ease, transform 120ms ease; }
+.add:hover { background: var(--forest); }
+.add:active { transform: scale(.97); }
+.add:disabled { background: var(--paper); color: var(--muted); cursor: not-allowed; }
+.add svg { width: 16px; height: 16px; }
+.stepper { justify-content: space-between; padding: 3px; background: var(--mint); border: 1px solid var(--mint-deep); animation: pop 220ms var(--ease-spring) both; }
+.stepper button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: white; color: var(--green); cursor: pointer; transition: background 200ms ease, transform 120ms ease; }
+.stepper button:hover:not(:disabled) { background: var(--cream); }
+.stepper button:active:not(:disabled) { transform: scale(.92); }
+.stepper button:disabled { opacity: .45; cursor: not-allowed; }
+.stepper svg { width: 16px; height: 16px; }
+.qty { min-width: 2ch; text-align: center; color: var(--forest); font-size: 15px; }
+:host(.large) .add, :host(.large) .stepper { min-height: 52px; font-size: 15px; }
+:host(.large) .stepper button { width: 44px; height: 44px; }
+:host(.large) .qty { font-size: 17px; }
+:host(.outline) .add { border: 2px solid var(--green); background: white; color: var(--green); }
+:host(.outline) .add:hover { background: var(--mint); }
+:host(.outline) .add:disabled { border-color: transparent; background: var(--paper); color: var(--muted); }
+:focus-visible { outline: 3px solid #b16d2f; outline-offset: 3px; }
+@keyframes pop { from { transform: scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stepper { animation: none; }
+  .add, .stepper button { transition: none; }
+}

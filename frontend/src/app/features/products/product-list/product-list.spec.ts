@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { ProductList } from './product-list';
 import { Product } from '../../../core/api/product.model';
 import { QuickViewService } from '../product-quick-view/quick-view.service';
+import { CatalogStateService } from '../catalog-state.service';
 
 describe('ProductList: estados del catálogo', () => {
   let fixture: ComponentFixture<ProductList>;
@@ -265,5 +266,124 @@ describe('ProductList: estados del catálogo', () => {
       expect(href).toContain('q=leche');
       expect(href).toContain('categoria=Lácteos');
     });
+  });
+
+  describe('mejoras del listado', () => {
+    const many: Product[] = Array.from({ length: 30 }, (_, i) => ({
+      id: i + 1, sku: `SKU-${i + 1}`, name: `Producto ${i + 1}`, category: i % 2 ? 'Lácteos' : 'Despensa',
+      presentation: 'Unidad', price: 1000 + i * 10, stock: 5, imageUrl: null,
+    }));
+    const cards = () => fixture.nativeElement.querySelectorAll('li.card').length;
+    const go = async (queryParams: Record<string, string | null>) => {
+      await TestBed.inject(Router).navigate([], { queryParams });
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => localStorage.removeItem('dumbo.carrito'));
+    afterEach(() => localStorage.removeItem('dumbo.carrito'));
+
+    it('muestra 12 productos y carga más de a 12', () => {
+      http.expectOne('/api/products').flush(many);
+      fixture.detectChanges();
+      expect(cards()).toBe(12);
+      expect(text()).toContain('Mostrando 12 de 30');
+      const more = () => fixture.nativeElement.querySelector('.load-more') as HTMLButtonElement | null;
+      more()!.click();
+      fixture.detectChanges();
+      expect(cards()).toBe(24);
+      expect(more()!.textContent).toContain('Cargar 6 más');
+      more()!.click();
+      fixture.detectChanges();
+      expect(cards()).toBe(30);
+      expect(more()).toBeNull();
+    });
+
+    it('vuelve a la primera página al cambiar los filtros', async () => {
+      http.expectOne('/api/products').flush(many);
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.load-more') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(cards()).toBe(24);
+      await go({ orden: 'precio-desc' });
+      expect(cards()).toBe(12);
+    });
+
+    it('muestra chips de filtros activos que se quitan de a uno', async () => {
+      await go({ q: 'producto', stock: '1', min: '1000' });
+      http.expectOne('/api/products').flush(many);
+      fixture.detectChanges();
+      const chips = () => Array.from(fixture.nativeElement.querySelectorAll('.filter-chip')) as HTMLButtonElement[];
+      expect(chips().map(c => c.textContent!.replace('Quitar filtro', '').trim())).toEqual(['“producto”', 'Desde $1.000', 'Solo con stock']);
+      chips()[2].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(TestBed.inject(Router).url).not.toContain('stock=');
+      expect(chips().length).toBe(2);
+    });
+
+    it('cada tarjeta permite agregar al carrito sin abrir la vista rápida', () => {
+      http.expectOne('/api/products').flush(products);
+      fixture.detectChanges();
+      const open = spyOn(TestBed.inject(QuickViewService), 'open');
+      const add = fixture.nativeElement.querySelector('li.card .add') as HTMLButtonElement;
+      add.click();
+      fixture.detectChanges();
+      expect(open).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('li.card .qty').textContent).toContain('1');
+      expect((fixture.nativeElement.querySelectorAll('li.card .add')[0] as HTMLButtonElement).disabled).toBeTrue();
+    });
+
+    describe('sugerencias de búsqueda', () => {
+      const input = () => fixture.nativeElement.querySelector('.search input') as HTMLInputElement;
+      const options = () => Array.from(fixture.nativeElement.querySelectorAll('.suggestions li')) as HTMLElement[];
+      const type = (value: string) => {
+        input().focus();
+        input().value = value;
+        input().dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+      };
+      const key = (k: string) => {
+        input().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+        fixture.detectChanges();
+      };
+
+      beforeEach(() => {
+        http.expectOne('/api/products').flush(products);
+        fixture.detectChanges();
+      });
+
+      it('sugiere productos desde dos letras', () => {
+        type('l');
+        expect(options().length).toBe(0);
+        type('le');
+        expect(options().map(o => o.querySelector('.suggestion-name')!.textContent)).toEqual(['Leche entera']);
+        expect(input().getAttribute('aria-expanded')).toBe('true');
+      });
+
+      it('se recorre con las flechas y Enter abre la ficha', () => {
+        const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+        type('caja');
+        expect(options().length).toBe(2);
+        key('ArrowDown');
+        key('ArrowDown');
+        expect(input().getAttribute('aria-activedescendant')).toBe('suggestion-1');
+        expect(options()[1].getAttribute('aria-selected')).toBe('true');
+        (fixture.nativeElement.querySelector('form.toolbar') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+        expect(navigate).toHaveBeenCalledWith(['/catalogo/producto', 2]);
+      });
+
+      it('Escape cierra la lista', () => {
+        type('le');
+        key('Escape');
+        expect(input().getAttribute('aria-expanded')).toBe('false');
+      });
+    });
+  });
+
+  it('recuerda la búsqueda para volver desde la ficha', async () => {
+    await TestBed.inject(Router).navigate([], { queryParams: { q: 'leche', orden: 'nombre' } });
+    fixture.detectChanges();
+    http.expectOne('/api/products').flush(products);
+    expect(TestBed.inject(CatalogStateService).params()).toEqual({ q: 'leche', orden: 'nombre' });
   });
 });

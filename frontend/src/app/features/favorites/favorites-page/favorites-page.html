@@ -1,0 +1,50 @@
+<section class="favorites" aria-labelledby="favorites-title">
+  <div class="heading">
+    <app-decor kind="blob-a" class="heading-blob" />
+    <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />TU LISTA</span>
+    <h1 id="favorites-title">Favoritos</h1>
+    <p class="count" aria-live="polite">
+      @if (favorites.count()) {
+        {{ favorites.count() }} {{ favorites.count() === 1 ? 'producto guardado' : 'productos guardados' }}
+      } @else {
+        Aún no guardas productos
+      }
+    </p>
+  </div>
+
+  @if (favorites.items().length) {
+    <ul class="grid" role="list">
+      @for (product of favorites.items(); track product.id) {
+        <li class="card" [class.is-out]="product.stock <= 0">
+          <button type="button" class="remove" (click)="favorites.remove(product.id)" [attr.aria-label]="'Quitar ' + product.name + ' de favoritos'" title="Quitar de favoritos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+          </button>
+          <a class="media" [routerLink]="['/catalogo/producto', product.id]" tabindex="-1" aria-hidden="true">
+            @if (product.imageUrl) {
+              <img [src]="product.imageUrl" alt="" loading="lazy" appFallbackImage />
+            } @else {
+              <span class="no-image">Sin imagen</span>
+            }
+          </a>
+          <div class="copy">
+            <a class="name" [routerLink]="['/catalogo/producto', product.id]">{{ product.name }}</a>
+            <p class="presentation">{{ product.presentation }}</p>
+            <strong class="price">{{ formatPrice(product.price) }}</strong>
+            @if (product.stock <= 0) { <span class="availability out">Sin stock</span> }
+            <app-add-to-cart class="card-cart" [product]="product" />
+          </div>
+        </li>
+      }
+    </ul>
+    <div class="footer-actions">
+      <a class="see-all" routerLink="/catalogo">Seguir explorando el catálogo</a>
+      <button type="button" class="clear" (click)="favorites.clear()">Vaciar favoritos</button>
+    </div>
+  } @else {
+    <div class="message">
+      <h2>Guarda lo que compras seguido</h2>
+      <p>Toca el corazón de un producto y lo encontrarás aquí la próxima vez.</p>
+      <a class="primary" routerLink="/catalogo">Ver productos</a>
+    </div>
+  }
+</section>

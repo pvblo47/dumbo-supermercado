@@ -1,6 +1,12 @@
 <section class="detail" [attr.aria-busy]="state() === 'loading'">
+  @if (catalogState.hasFilters()) {
+    <a class="back" routerLink="/catalogo" [queryParams]="catalogState.params()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+      Volver a los resultados
+    </a>
+  }
   <nav class="crumbs" aria-label="Ruta">
-    <a routerLink="/catalogo">Catálogo</a>
+    <a routerLink="/catalogo" [queryParams]="catalogState.params()">Catálogo</a>
     @if (product(); as item) {
       <span aria-hidden="true">/</span>
       <a routerLink="/catalogo" [queryParams]="{ categoria: item.category }">{{ item.category }}</a>
@@ -38,11 +44,11 @@
     }
     @case ('ready') {
       @if (product(); as item) {
-        <article class="sheet content-in" [class.is-out]="item.stock <= 0" aria-labelledby="detail-title">
-          <div class="media">
+        <article class="sheet content-in" [class.is-out]="item.stock <= 0" [class.no-photo]="!item.imageUrl" aria-labelledby="detail-title">
+          <div class="media" [class.empty]="!item.imageUrl">
             <app-decor kind="blob-a" class="media-blob" />
             @if (item.imageUrl) {
-              <img [src]="item.imageUrl" [alt]="item.name" />
+              <img [src]="item.imageUrl" [alt]="item.name" appFallbackImage />
             } @else {
               <span class="no-image">Sin imagen</span>
             }
@@ -64,9 +70,13 @@
               </span>
             }
 
+            <div class="detail-buy">
+              <app-add-to-cart class="detail-cart" size="large" [product]="item" />
+              <app-favorite-button [product]="item" [label]="true" />
+            </div>
+
             <dl class="facts">
               <div><dt>Código</dt><dd>{{ item.sku }}</dd></div>
-              <div><dt>Formato</dt><dd>{{ item.presentation }}</dd></div>
               <div><dt>Categoría</dt><dd>{{ item.category }}</dd></div>
             </dl>
 
@@ -88,7 +98,7 @@
                   <a [routerLink]="['/catalogo/producto', other.id]">
                     <div class="card-media">
                       @if (other.imageUrl) {
-                        <img [src]="other.imageUrl" [alt]="other.name" loading="lazy" />
+                        <img [src]="other.imageUrl" [alt]="other.name" loading="lazy" appFallbackImage />
                       } @else {
                         <span class="no-image small">Sin imagen</span>
                       }
