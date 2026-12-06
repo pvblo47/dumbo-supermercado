@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -30,7 +30,12 @@ const MESSAGES: Record<Field, Record<string, string>> = {
 export class RegisterPage {
   private readonly accounts = inject(AccountAccessService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
+  private readonly reviewTitle = viewChild<ElementRef<HTMLElement>>('reviewTitle');
+  private readonly formTitle = viewChild<ElementRef<HTMLElement>>('formTitle');
   protected readonly loginPath = LOGIN_PATH;
+  protected readonly draft = signal<RegisterRequest | null>(null);
 
   readonly form = new FormGroup({
     firstName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
@@ -72,12 +77,41 @@ export class RegisterPage {
       return;
     }
     const { confirm: _, ...value } = this.form.getRawValue();
-    const request: RegisterRequest = { ...value, email: value.email.trim(), firstName: value.firstName.trim(), lastName: value.lastName.trim(), phone: value.phone.trim() };
+    this.draft.set({
+      ...value,
+      email: value.email.trim(),
+      firstName: value.firstName.trim(),
+      lastName: value.lastName.trim(),
+      phone: value.phone.trim(),
+    });
+    afterNextRender(() => this.reviewTitle()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected confirmData() {
+    if (this.draft() && !this.dialog().nativeElement.open) this.dialog().nativeElement.showModal();
+  }
+
+  protected editData() {
+    this.draft.set(null);
+    afterNextRender(() => this.formTitle()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected cancelConfirmation(event?: Event) {
+    event?.preventDefault();
+    if (!this.sending()) this.dialog().nativeElement.close();
+  }
+
+  protected createAccount() {
+    const request = this.draft();
+    if (!request || !this.dialog().nativeElement.open || this.sending()) return;
 
     this.sending.set(true);
     this.accounts.register(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: account => {
         this.sending.set(false);
+        this.dialog().nativeElement.close();
+        this.draft.set(null);
+        this.form.reset();
         this.created.set(account);
       },
       error: error => {
@@ -85,7 +119,12 @@ export class RegisterPage {
         const problem = toApiProblem(error);
         this.serverErrors.set(problem.fieldErrors);
         this.problem.set(problem);
-        if (Object.keys(problem.fieldErrors).length) queueMicrotask(() => this.focusFirstError());
+        this.dialog().nativeElement.close();
+        this.draft.set(null);
+        afterNextRender(() => {
+          if (Object.keys(problem.fieldErrors).length) this.focusFirstError();
+          else this.formTitle()?.nativeElement.focus();
+        }, { injector: this.injector });
       },
     });
   }

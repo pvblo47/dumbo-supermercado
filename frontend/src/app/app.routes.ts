@@ -29,6 +29,11 @@ export const routes: Routes = [
     title: 'Dumbo · Favoritos',
   },
   {
+    path: 'login',
+    loadComponent: () => import('./features/account/login-page/login-page').then(m => m.LoginPage),
+    title: 'Dumbo · Iniciar sesión',
+  },
+  {
     path: 'registro',
     loadComponent: () => import('./features/account/register-page/register-page').then(m => m.RegisterPage),
     title: 'Dumbo · Crear cuenta',
