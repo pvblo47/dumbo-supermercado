@@ -180,10 +180,10 @@ public sealed class CartEndpointTests
         Assert.Equal(env.OtherCustomer.Id, Assert.Single(await env.StoredLinesAsync()).ClientId);
     }
 
-    private static Task<HttpResponseMessage> AddAsync(HttpClient client, int productId, int quantity) =>
+    internal static Task<HttpResponseMessage> AddAsync(HttpClient client, int productId, int quantity) =>
         client.PostAsJsonAsync("/api/cart/items", new { productId, quantity });
 
-    private sealed record Scenario(
+    internal sealed record Scenario(
         WebApplicationFactory<Program> Factory, User Customer, User OtherCustomer, User Worker, Product Product) : IAsyncDisposable
     {
         public static async Task<Scenario> StartAsync()
