@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AccountAccessService } from '../../../core/auth/account-access.service';
 import { AccountSummary, ApiProblem, FieldErrors, RegisterRequest } from '../../../core/auth/account.model';
@@ -12,11 +12,15 @@ import { PasswordField } from '../password-field/password-field';
 
 type Field = keyof RegisterRequest | 'confirm';
 
+const FIELD_ORDER: readonly Field[] = ['firstName', 'lastName', 'email', 'phone', 'password', 'confirm'];
+const requiredText: ValidatorFn = ({ value }) =>
+  typeof value === 'string' && value.trim() ? null : { required: true };
+
 const MESSAGES: Record<Field, Record<string, string>> = {
-  firstName: { required: 'Los nombres son obligatorios' },
-  lastName: { required: 'Los apellidos son obligatorios' },
-  email: { required: 'El correo es obligatorio', email: 'El correo no tiene un formato válido' },
-  phone: { required: 'El teléfono es obligatorio', pattern: 'Usa solo números, espacios y el signo +' },
+  firstName: { required: 'Los nombres son obligatorios', maxlength: 'Usa hasta 100 caracteres' },
+  lastName: { required: 'Los apellidos son obligatorios', maxlength: 'Usa hasta 100 caracteres' },
+  email: { required: 'El correo es obligatorio', email: 'El correo no tiene un formato válido', maxlength: 'Usa hasta 255 caracteres' },
+  phone: { required: 'El teléfono es obligatorio', pattern: 'Usa entre 8 y 20 caracteres, con números, espacios y un + inicial' },
   password: { required: 'Elige una contraseña', weakPassword: WEAK_PASSWORD_MESSAGE },
   confirm: { required: 'Repite la contraseña', mismatch: 'Las contraseñas no coinciden' },
 };
@@ -38,10 +42,10 @@ export class RegisterPage {
   protected readonly draft = signal<RegisterRequest | null>(null);
 
   readonly form = new FormGroup({
-    firstName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
-    lastName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
-    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(255)] }),
-    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^\+?[0-9 ]{8,20}$/)] }),
+    firstName: new FormControl('', { nonNullable: true, validators: [requiredText, Validators.maxLength(100)] }),
+    lastName: new FormControl('', { nonNullable: true, validators: [requiredText, Validators.maxLength(100)] }),
+    email: new FormControl('', { nonNullable: true, validators: [requiredText, Validators.email, Validators.maxLength(255)] }),
+    phone: new FormControl('', { nonNullable: true, validators: [requiredText, Validators.pattern(/^\+?(?=[0-9 ]*[0-9])[0-9 ]{8,20}$/)] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, strongPassword] }),
     confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   }, { validators: passwordsMatch });
@@ -54,7 +58,7 @@ export class RegisterPage {
 
   error(field: Field): string | null {
     const control = this.form.controls[field];
-    if (!control.touched && !this.submitted()) return null;
+    if (!control.dirty && !control.touched && !this.submitted()) return null;
     const server = field !== 'confirm' ? this.serverErrors()[field]?.[0] : undefined;
     if (server) return server;
     const errors = field === 'confirm' && this.form.hasError('mismatch') ? { mismatch: true, ...control.errors } : control.errors;
@@ -67,15 +71,17 @@ export class RegisterPage {
     if (!this.serverErrors()[field]) return;
     const { [field]: _, ...rest } = this.serverErrors();
     this.serverErrors.set(rest);
+    if (Object.keys(rest).length === 0) this.problem.set(null);
   }
 
   submit() {
+    if (this.sending()) return;
     this.submitted.set(true);
-    this.problem.set(null);
-    if (this.form.invalid || this.sending()) {
+    if (FIELD_ORDER.some(field => this.error(field))) {
       this.focusFirstError();
       return;
     }
+    this.problem.set(null);
     const { confirm: _, ...value } = this.form.getRawValue();
     this.draft.set({
       ...value,
@@ -130,7 +136,7 @@ export class RegisterPage {
   }
 
   private focusFirstError() {
-    const first = (['firstName', 'lastName', 'email', 'phone', 'password', 'confirm'] as Field[]).find(f => this.error(f));
+    const first = FIELD_ORDER.find(field => this.error(field));
     if (first) document.querySelector<HTMLInputElement>(`[data-field="${first}"] input`)?.focus();
   }
 }
