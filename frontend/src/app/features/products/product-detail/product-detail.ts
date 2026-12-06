@@ -8,9 +8,13 @@ import { Product } from '../../../core/api/product.model';
 import { ProductService } from '../../../core/api/product.service';
 import { categoryTone } from '../../../shared/category-style';
 import { Decor } from '../../../shared/decor/decor';
+import { FallbackImageDirective } from '../../../shared/fallback-image.directive';
 import { formatPrice } from '../../../shared/format-price';
 import { normalizeText, summarizeCategories } from '../../home/home-selection';
+import { AddToCart } from '../../cart/add-to-cart/add-to-cart';
+import { FavoriteButton } from '../../favorites/favorite-button/favorite-button';
 import { relatedProducts } from '../catalog-filters';
+import { CatalogStateService } from '../catalog-state.service';
 
 type DetailState = 'loading' | 'error' | 'not-found' | 'ready';
 
@@ -20,7 +24,7 @@ const RELATED_LIMIT = 4;
 // La API aún no expone GET /api/products/:id, por eso se busca en el listado.
 @Component({
   selector: 'app-product-detail',
-  imports: [RouterLink, Decor],
+  imports: [RouterLink, Decor, AddToCart, FavoriteButton, FallbackImageDirective],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })
@@ -29,6 +33,7 @@ export class ProductDetail implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly title = inject(Title);
+  protected readonly catalogState = inject(CatalogStateService);
 
   readonly productId = toSignal(this.route.paramMap.pipe(map(params => Number(params.get('id')))), { initialValue: NaN });
   readonly products = signal<Product[]>([]);

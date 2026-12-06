@@ -18,6 +18,39 @@ export const routes: Routes = [
     loadComponent: () => import('./features/products/product-detail/product-detail').then(m => m.ProductDetail),
     title: 'Dumbo · Producto',
   },
+  {
+    path: 'carrito',
+    loadComponent: () => import('./features/cart/cart-page/cart-page').then(m => m.CartPage),
+    title: 'Dumbo · Carrito',
+  },
+  {
+    path: 'favoritos',
+    loadComponent: () => import('./features/favorites/favorites-page/favorites-page').then(m => m.FavoritesPage),
+    title: 'Dumbo · Favoritos',
+  },
+  {
+    path: 'registro',
+    loadComponent: () => import('./features/account/register-page/register-page').then(m => m.RegisterPage),
+    title: 'Dumbo · Crear cuenta',
+  },
+  {
+    path: 'recuperar-contrasena',
+    loadComponent: () => import('./features/account/forgot-password-page/forgot-password-page').then(m => m.ForgotPasswordPage),
+    title: 'Dumbo · Recuperar contraseña',
+  },
+  // Rutas de los enlaces que llegan por correo (ver ProcessEmailOutboxUseCase en el backend).
+  {
+    path: 'activar-cuenta',
+    loadComponent: () => import('./features/account/set-password-page/set-password-page').then(m => m.SetPasswordPage),
+    data: { kind: 'activation' },
+    title: 'Dumbo · Activar cuenta',
+  },
+  {
+    path: 'restablecer-contrasena',
+    loadComponent: () => import('./features/account/set-password-page/set-password-page').then(m => m.SetPasswordPage),
+    data: { kind: 'reset' },
+    title: 'Dumbo · Nueva contraseña',
+  },
   // Sin enlace en la navegación: se abre solo con la URL /estado.
   { path: 'estado', component: SystemStatusPage, title: 'Dumbo · Estado del sistema' },
   { path: '**', redirectTo: '' },
