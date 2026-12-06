@@ -27,7 +27,9 @@ La revisión es de solo lectura. El futuro inicio de pago debe recalcular el mon
 
 El catálogo devuelve una lista de objetos con `id`, `sku`, `name`, `category`, `presentation`, `price`, `stock` e `imageUrl`. `id`, `price` y `stock` son números. `imageUrl` admite `null`.
 
-Aplica la migración `CrearProductos` antes de usar esta ruta. Para una base de demostración, ejecuta `deploy/catalogo-demo.sql` con un usuario autorizado para insertar. Puedes repetir la carga sin duplicar SKU. En la VM, concede al usuario de la API permiso de lectura sobre `products`.
+Aplica la migración `CrearProductos` antes de usar esta ruta. En una base de demostración, ejecuta `deploy/catalogo-demo.sql` con un usuario que pueda insertar, leer y actualizar las referencias de imagen. Al repetir la carga se completan las imágenes faltantes de los SKU de ejemplo y se conservan sus datos y referencias existentes.
+
+Angular sirve las fotos de prueba desde `frontend/public/demo/products`. El diseño previsto para productos reales mantiene las imágenes en el servidor de archivos y guarda su referencia en `image_url`. En la VM, el usuario de la API necesita permiso de lectura sobre `products`.
 
 Respuesta de `/api/health`:
 
