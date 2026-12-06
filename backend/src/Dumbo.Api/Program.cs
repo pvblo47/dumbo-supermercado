@@ -33,6 +33,8 @@ builder.Services.AddScoped<ChangeClientStatusUseCase>();
 builder.Services.AddScoped<ChangeAccountLifecycleUseCase>();
 builder.Services.AddScoped<ListFailedEmailsUseCase>();
 builder.Services.AddScoped<RetryFailedEmailUseCase>();
+builder.Services.AddScoped<SetCartItemQuantityUseCase>();
+builder.Services.AddScoped<RemoveCartItemUseCase>();
 
 builder.Services.AddHostedService<EmailOutboxWorker>();
 
