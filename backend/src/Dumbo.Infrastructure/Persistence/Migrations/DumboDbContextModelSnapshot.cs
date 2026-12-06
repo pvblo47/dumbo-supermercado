@@ -258,6 +258,12 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("stock");
 
+                    b.Property<int>("StockMin")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("stock_min");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Sku")
@@ -268,6 +274,8 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_products_price", "price >= 0");
 
                             t.HasCheckConstraint("ck_products_stock", "stock >= 0");
+
+                            t.HasCheckConstraint("ck_products_stock_min", "stock_min >= 0");
                         });
                 });
 
