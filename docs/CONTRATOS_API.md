@@ -13,8 +13,17 @@ Esta guía describe lo que existe y lo que frontend y backend deben acordar ante
 | `POST /api/cart/items` | 200, 400, 404 o 409 | Agrega unidades y valida el stock. |
 | `PUT /api/cart/items/{productId}` | 200, 400, 404 o 409 | Reemplaza la cantidad de una línea y valida el stock. |
 | `DELETE /api/cart/items/{productId}` | 200 o 400 | Quita la línea, repetirlo no da error. |
+| `GET /api/checkout/review` | 200, 401 o 403 | Revisa el carrito propio con el precio y el stock actuales para mostrar la confirmación de compra. |
 
 Las rutas de carrito requieren una sesión de cliente. Los cuerpos, totales y errores están en el [contrato del carrito](CONTRATO_CARRITO.md).
+
+### Revisión previa de compra · RF-006
+
+`GET /api/checkout/review` requiere una sesión de cliente y se llama sin cuerpo. Devuelve 200 con `cart` (la misma estructura de `GET /api/cart`), `canProceed` e `issue`. Si el carrito tiene productos y el stock es suficiente, `canProceed` es `true` e `issue` es `null`. La pantalla usa `cart.total` y `cart.currency` para presentar el monto vigente.
+
+Si el carrito está vacío o algún producto perdió stock, `canProceed` es `false` y `issue` contiene `code` (`CART_EMPTY` o `INSUFFICIENT_STOCK`) y `message`. Cada línea conserva la cantidad del cliente y muestra el stock disponible en `availableStock`. Requiere autenticación (401 sin sesión, 403 con rol de personal).
+
+La revisión es de solo lectura. El futuro inicio de pago debe recalcular el monto y volver a validar y reservar las unidades antes de comunicarse con Webpay.
 
 El catálogo devuelve una lista de objetos con `id`, `sku`, `name`, `category`, `presentation`, `price`, `stock` e `imageUrl`. `id`, `price` y `stock` son números. `imageUrl` admite `null`.
 
@@ -45,4 +54,4 @@ Sin conexión devuelve 503, contenido `application/problem+json` y `code: DATABA
 
 Para cada endpoint nuevo registrar **método/ruta, actor autorizado, solicitud, respuesta y errores**, con ejemplos. Frontend y backend pueden acordarlo antes de terminar la pantalla o las tablas.
 
-No aceptar desde Angular un rol o propietario arbitrario, un total de compra definitivo ni credenciales de BD. Los endpoints de negocio todavía no existen; esta tabla no reserva rutas ni da por implementados los RF.
+No aceptar desde Angular un rol o propietario arbitrario, un total de compra definitivo ni credenciales de BD. Esta tabla identifica acuerdos pendientes y no acredita que los RF estén completos.
