@@ -11,6 +11,8 @@ Esta guía describe lo que existe y lo que frontend y backend deben acordar ante
 | `GET /api/products` | 200 | Lista pública de productos. Devuelve `[]` cuando la tabla está vacía. |
 | `GET /api/cart` | 200 | Lee el carrito del cliente autenticado. |
 | `POST /api/cart/items` | 200, 400, 404 o 409 | Agrega unidades y valida el stock. |
+| `PUT /api/cart/items/{productId}` | 200, 400, 404 o 409 | Reemplaza la cantidad de una línea y valida el stock. |
+| `DELETE /api/cart/items/{productId}` | 200 o 400 | Quita la línea, repetirlo no da error. |
 
 Las rutas de carrito requieren una sesión de cliente. Los cuerpos, totales y errores están en el [contrato del carrito](CONTRATO_CARRITO.md).
 
