@@ -97,7 +97,7 @@
   <div class="actions">
     <button type="button" class="button ghost" (click)="cancelConfirmation()" [disabled]="sending()" autofocus>Cancelar</button>
     <button type="button" class="button primary" (click)="createAccount()" [disabled]="sending()">
-      @if (sending()) { Creando cuenta... } @else { Sí, crear cuenta }
+      @if (sending()) { <app-dumbo-loader /> Creando cuenta... } @else { Sí, crear cuenta }
     </button>
   </div>
 </dialog>

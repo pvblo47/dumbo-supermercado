@@ -292,10 +292,12 @@ describe('ProductList: estados del catálogo', () => {
       more()!.click();
       fixture.detectChanges();
       expect(cards()).toBe(24);
+      expect(fixture.nativeElement.querySelectorAll('.card.appended.is-visible').length).toBe(12);
       expect(more()!.textContent).toContain('Cargar 6 más');
       more()!.click();
       fixture.detectChanges();
       expect(cards()).toBe(30);
+      expect(text()).toContain('Mostrando 30 de 30');
       expect(more()).toBeNull();
     });
 

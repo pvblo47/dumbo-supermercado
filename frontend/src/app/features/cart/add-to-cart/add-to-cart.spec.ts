@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Product } from '../../../core/api/product.model';
-import { CartService } from '../../../core/cart/cart.service';
+import { CartOperation, CartService } from '../../../core/cart/cart.service';
 import { AddToCart } from './add-to-cart';
 
 const leche: Product = { id: 1, sku: 'LAC-001', name: 'Leche entera', category: 'Lácteos', presentation: 'Caja 1 litro', price: 1190, stock: 2, imageUrl: null };
@@ -19,7 +19,8 @@ describe('AddToCart', () => {
   const signedIn = signal(true);
   const cart = {
     canUseCart: signedIn, signedIn, restoring: signal(false), busy: signal(false), loading: signal(false),
-    loadError: signal(''), lineFor: () => quantity() > 0 ? { availableStock: stock() } : undefined,
+    pending: signal<CartOperation | null>(null), loadError: signal(''),
+    lineFor: () => quantity() > 0 ? { availableStock: stock() } : undefined,
     quantityOf: () => quantity(),
     add: jasmine.createSpy().and.callFake(() => quantity.update(n => n + 1)),
     setQuantity: jasmine.createSpy().and.callFake((_id: number, n: number) => quantity.set(n)),
@@ -30,6 +31,7 @@ describe('AddToCart', () => {
     quantity.set(0);
     stock.set(leche.stock);
     signedIn.set(true);
+    cart.pending.set(null);
     cart.add.calls.reset();
     cart.setQuantity.calls.reset();
     cart.remove.calls.reset();
@@ -48,6 +50,19 @@ describe('AddToCart', () => {
     expect(cart.add).toHaveBeenCalledOnceWith(1);
     fixture.detectChanges();
     expect(el.querySelector('.qty')!.textContent).toContain('1');
+  });
+
+  it('muestra el aro solo en el producto cuya operación espera respuesta', () => {
+    const { fixture, el } = render();
+    cart.pending.set({ kind: 'add', productId: 2 });
+    fixture.detectChanges();
+    expect(el.querySelector('app-dumbo-loader')).toBeNull();
+    cart.pending.set({ kind: 'add', productId: leche.id });
+    fixture.detectChanges();
+    expect(el.querySelector('.add app-dumbo-loader')).not.toBeNull();
+    cart.pending.set(null);
+    fixture.detectChanges();
+    expect(el.querySelector('app-dumbo-loader')).toBeNull();
   });
 
   it('usa el stock del carrito y permite reducir directo a la cantidad disponible', () => {

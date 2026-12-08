@@ -2,11 +2,15 @@
   <div class="heading">
     <app-decor kind="blob-a" class="heading-blob" />
     <app-decor kind="blob-b" class="heading-blob two" />
-    <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />CATÁLOGO</span>
-    <h1 id="catalog-title">{{ categoryName() ?? 'Todos los productos' }}</h1>
+    @if (embedded()) {
+      <h2 id="catalog-title" tabindex="-1">Todos los productos</h2>
+    } @else {
+      <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />CATÁLOGO</span>
+      <h1 id="catalog-title">{{ categoryName() ?? 'Todos los productos' }}</h1>
+    }
     <p class="count" aria-live="polite">
       @switch (state()) {
-        @case ('loading') { Cargando productos... }
+        @case ('loading') { <app-dumbo-loader size="inline" /> Cargando productos... }
         @case ('ready') {
           @if (activeFilters()) {
             {{ visibleProducts().length }} de {{ categoryProducts().length }} {{ categoryProducts().length === 1 ? 'producto' : 'productos' }} en {{ categoryName() ?? 'el catálogo' }}
@@ -18,12 +22,21 @@
       }
     </p>
     @if (categories().length) {
-      <nav class="chips" aria-label="Categorías">
-        <a class="chip" routerLink="/catalogo" [queryParams]="{ categoria: null }" queryParamsHandling="merge" [class.active]="!categoryParam()" [attr.aria-current]="!categoryParam() ? 'true' : null">Todos</a>
-        @for (category of categories(); track category.key) {
-          <a class="chip" routerLink="/catalogo" [queryParams]="{ categoria: category.name }" queryParamsHandling="merge" [class.active]="category.key === activeKey()" [attr.aria-current]="category.key === activeKey() ? 'true' : null">{{ category.name }} ({{ category.count }})</a>
-        }
-      </nav>
+      @if (embedded()) {
+        <div class="chips" role="group" aria-label="Categorías">
+          <button type="button" class="chip" [class.active]="!categoryParam()" [attr.aria-pressed]="!categoryParam()" (click)="chooseHomeCategory(null)">Todos</button>
+          @for (category of categories(); track category.key) {
+            <button type="button" class="chip" [class.active]="category.key === activeKey()" [attr.aria-pressed]="category.key === activeKey()" (click)="chooseHomeCategory(category.name)">{{ category.name }} ({{ category.count }})</button>
+          }
+        </div>
+      } @else {
+        <nav class="chips" aria-label="Categorías">
+          <a class="chip" routerLink="/catalogo" [queryParams]="{ categoria: null }" queryParamsHandling="merge" [class.active]="!categoryParam()" [attr.aria-current]="!categoryParam() ? 'true' : null">Todos</a>
+          @for (category of categories(); track category.key) {
+            <a class="chip" routerLink="/catalogo" [queryParams]="{ categoria: category.name }" queryParamsHandling="merge" [class.active]="category.key === activeKey()" [attr.aria-current]="category.key === activeKey() ? 'true' : null">{{ category.name }} ({{ category.count }})</a>
+          }
+        </nav>
+      }
     }
   </div>
 
@@ -120,31 +133,42 @@
         <div class="message">
           <h2>No hay productos en esta categoría</h2>
           <p>Puedes revisar el resto del catálogo.</p>
-          <a class="secondary" routerLink="/catalogo">Ver todos los productos</a>
+          @if (embedded()) {
+            <button type="button" class="secondary" (click)="chooseHomeCategory(null)">Ver todos los productos</button>
+          } @else {
+            <a class="secondary" routerLink="/catalogo">Ver todos los productos</a>
+          }
         </div>
       } @else {
         <div class="message">
           <h2>Aún no hay productos en el catálogo</h2>
           <p>Cuando se agreguen productos aparecerán aquí.</p>
-          <button type="button" class="secondary" (click)="load()">Actualizar</button>
+          @if (!embedded()) {
+            <button type="button" class="secondary" (click)="load()">Actualizar</button>
+          }
         </div>
       }
     }
     @case ('ready') {
       <ul class="grid content-in" role="list">
         @for (product of pagedProducts(); track product.id; let i = $index) {
-          <li class="card" data-qv-card appReveal [class.is-out]="product.stock <= 0" [style.--i]="i" [style.view-transition-name]="i < namedCards ? 'product-' + product.id : null">
+          <li class="card" data-qv-card [appReveal]="i < pageSize" [class.appended]="i >= pageSize" [class.is-out]="product.stock <= 0" [style.--i]="i" [style.view-transition-name]="i < namedCards ? 'product-' + product.id : null">
             <app-favorite-button class="card-fav" [product]="product" />
-            <div class="media">
+            <div class="media photo-frame">
               @if (product.imageUrl) {
-                <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" decoding="async" appFallbackImage />
+                <img #photo="appFallbackImage" [src]="product.imageUrl" [alt]="product.name" loading="lazy" decoding="async" appFallbackImage />
+                @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" /> }
               } @else {
                 <span class="no-image">Sin imagen</span>
               }
             </div>
             <div class="copy">
               <span class="pill" [style.--tone-bg]="toneBg(product)">{{ product.category }}</span>
-              <h2>{{ product.name }}</h2>
+              @if (embedded()) {
+                <h3>{{ product.name }}</h3>
+              } @else {
+                <h2>{{ product.name }}</h2>
+              }
               <p class="presentation">{{ product.presentation }}</p>
               <strong class="price">{{ formatPrice(product.price) }}</strong>
               @if (product.stock > 0) {
@@ -161,10 +185,12 @@
           </li>
         }
       </ul>
-      @if (remaining()) {
+      @if (visibleProducts().length > pageSize) {
         <div class="more-products">
-          <p>Mostrando {{ pagedProducts().length }} de {{ visibleProducts().length }}</p>
-          <button type="button" class="load-more" (click)="loadMore()">Cargar {{ remaining() < pageSize ? remaining() : pageSize }} más</button>
+          <p role="status">Mostrando {{ pagedProducts().length }} de {{ visibleProducts().length }}</p>
+          @if (remaining()) {
+            <button type="button" class="load-more" (click)="loadMore()">Cargar {{ remaining() < pageSize ? remaining() : pageSize }} más</button>
+          }
         </div>
       }
     }

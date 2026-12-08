@@ -1,3 +1,90 @@
+.review-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 24px;
+}
+
+.review-header h1 { margin: 4px 0; color: var(--ink); font-size: clamp(26px, 4vw, 34px); }
+.review-header p { margin: 0; color: var(--muted); font-size: 14px; }
+.eyebrow, .review-header .eyebrow {
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.edit-link { padding: 8px 0; color: var(--green); font-size: 14px; text-underline-offset: 3px; }
+
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(290px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.checkout-data, .summary {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: white;
+  box-shadow: var(--shadow-soft);
+}
+
+.checkout-block + .checkout-block { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+.checkout-block h2 { margin: 0 0 16px; color: var(--ink); font-size: 19px; }
+.customer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.customer-grid dt { margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+.customer-grid dd { margin: 0; overflow-wrap: anywhere; font-size: 14px; }
+
+.payment-provider { padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-card); }
+.payment-provider strong { color: #34314b; font-size: 23px; letter-spacing: -.5px; }
+.payment-provider strong span { color: #8c2856; font-size: 15px; letter-spacing: normal; }
+.payment-provider p, .note { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.note { margin: 14px 0 12px; }
+.payment-button { min-height: 44px; padding: 8px 20px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; }
+.payment-button:disabled { border: 0; background: var(--mint); color: var(--muted); cursor: not-allowed; }
+.payment-button:enabled { cursor: pointer; }
+.order-link { display: block; margin-top: 8px; }
+.refresh-link { display: block; margin-bottom: 12px; border: 0; background: transparent; text-decoration: underline; cursor: pointer; }
+.payment-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: white;
+  color: var(--ink);
+}
+.payment-dialog::backdrop { background: rgb(14 58 40 / 40%); }
+.payment-dialog p { margin-bottom: 20px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.dialog-actions button:not(.primary) { border: 1px solid var(--line); background: white; color: var(--forest); }
+.message button { border: 0; cursor: pointer; }
+
+.summary { position: sticky; top: 20px; padding: 22px; }
+.receipt-brand { color: var(--green); font-size: 24px; font-weight: 800; letter-spacing: -.04em; }
+.summary h2 { margin: 4px 0 14px; }
+.receipt-lines { margin: 0; padding: 0; list-style: none; }
+.receipt-line, .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.receipt-line > div { min-width: 0; overflow-wrap: anywhere; }
+.receipt-line strong { white-space: nowrap; }
+.qty { margin-right: 4px; color: var(--muted); }
+.stock-warning { margin: 3px 0 0; color: #a63d2f; font-size: 12px; font-weight: 700; }
+.row { color: var(--muted); }
+.row.total { align-items: baseline; padding-bottom: 0; border-bottom: 0; color: var(--ink); }
+.row.total strong { color: var(--forest); font-size: 23px; letter-spacing: -.5px; }
+
 .review-warning {
   margin: 0 0 16px;
   padding: 12px 16px;
@@ -7,11 +94,13 @@
   color: #8a3326;
 }
 
-.review .line { grid-template-columns: 84px minmax(0, 1fr) auto minmax(72px, auto); }
-.review .line-unavailable { border-color: #f0cfc5; }
-.review .name { white-space: normal; overflow: visible; }
-.review .qty { font-size: 13px; color: var(--muted); }
+@media (max-width: 900px) {
+  .review-layout { grid-template-columns: 1fr; }
+  .summary { position: static; }
+}
 
 @media (max-width: 600px) {
-  .review .line { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .checkout-data, .summary { padding: 18px; }
+  .customer-grid { grid-template-columns: 1fr; }
+  .payment-button { width: 100%; }
 }

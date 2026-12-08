@@ -1,5 +1,5 @@
 @if (restoring()) {
-  <button type="button" class="add" disabled>Comprobando sesión</button>
+  <button type="button" class="add" disabled><app-dumbo-loader /> Comprobando sesión</button>
 } @else if (quantity() === 0 && stock() <= 0) {
   <button type="button" class="add" disabled>Agotado</button>
 } @else if (!canUseCart()) {
@@ -12,10 +12,17 @@
   }
 } @else if (loadError()) {
   <a class="add login-link" routerLink="/carrito">Revisar carrito</a>
+} @else if (loadingCart()) {
+  <button type="button" class="add" disabled><app-dumbo-loader /> Cargando carrito</button>
 } @else if (quantity() === 0) {
   <button type="button" class="add" (click)="increase()" [disabled]="disabled()">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-    Agregar<span class="sr-only"> {{ product().name }} al carrito</span>
+    @if (updating()) {
+      <app-dumbo-loader /> Agregando…
+    } @else {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      Agregar
+    }
+    <span class="sr-only"> {{ product().name }} al carrito</span>
   </button>
 } @else {
   <div class="stepper" role="group" [attr.aria-label]="'Cantidad de ' + product().name + ' en el carrito'">
@@ -26,7 +33,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
       }
     </button>
-    <span class="qty" aria-live="polite">{{ quantity() }}<span class="sr-only"> en el carrito</span></span>
+    <span class="qty" aria-live="polite">
+      @if (updating()) {
+        <app-dumbo-loader /><span class="sr-only">Actualizando cantidad</span>
+      } @else {
+        {{ quantity() }}<span class="sr-only"> en el carrito</span>
+      }
+    </span>
     <button type="button" (click)="increase()" [disabled]="atLimit() || disabled()" [attr.aria-label]="atLimit() ? 'No hay más stock' : 'Agregar una unidad'">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </button>

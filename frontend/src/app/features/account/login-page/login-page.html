@@ -27,7 +27,7 @@
         }
       </div>
       <button type="submit" class="submit" [disabled]="sending()">
-        @if (sending()) { <span class="spinner" aria-hidden="true"></span> Iniciando sesión... } @else { Iniciar sesión }
+        @if (sending()) { <app-dumbo-loader /> Iniciando sesión... } @else { Iniciar sesión }
       </button>
     </form>
     <p class="alt"><a [routerLink]="forgotPath" [queryParams]="{ correo: form.controls.email.value || null }">¿Olvidaste tu contraseña?</a></p>

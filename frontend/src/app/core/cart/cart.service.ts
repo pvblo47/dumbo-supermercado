@@ -23,12 +23,17 @@ export interface CartSummary {
   itemCount: number;
   total: number;
   currency: 'CLP';
+  activeOrderId?: string | null;
 }
 
 interface CartNotice {
   kind: 'added' | 'error';
   message: string;
 }
+
+export type CartOperation =
+  | { kind: 'refresh' | 'clear' }
+  | { kind: 'add' | 'quantity' | 'remove'; productId: number };
 
 const CART_URL = `${environment.apiBaseUrl}/cart`;
 const EMPTY_CART: CartSummary = { items: [], itemCount: 0, total: 0, currency: 'CLP' };
@@ -38,7 +43,7 @@ export class CartService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
   private readonly summary = signal(EMPTY_CART);
-  private readonly operation = signal(false);
+  private readonly operation = signal<CartOperation | null>(null);
   private readonly ready = signal(false);
   private readonly failure = signal('');
   private readonly feedback = signal<CartNotice | null>(null);
@@ -54,12 +59,14 @@ export class CartService {
   readonly canUseCart = computed(() => this.customer() !== null);
   readonly loading = computed(() => this.canUseCart() && (this.owner() !== this.customer()
     || (!this.ready() && !this.failure())));
-  readonly busy = this.operation.asReadonly();
+  readonly pending = this.operation.asReadonly();
+  readonly busy = computed(() => this.pending() !== null);
   readonly loadError = this.failure.asReadonly();
   readonly notice = computed(() => this.owner() === this.customer() ? this.feedback() : null);
   readonly lines = computed(() => this.current().items);
   readonly count = computed(() => this.current().itemCount);
   readonly total = computed(() => this.current().total);
+  readonly activeOrderId = computed(() => this.current().activeOrderId ?? null);
 
   constructor() {
     effect(() => {
@@ -70,7 +77,7 @@ export class CartService {
         this.ready.set(false);
         this.failure.set('');
         this.feedback.set(null);
-        this.operation.set(false);
+        this.operation.set(null);
         if (customer) void this.refresh();
       });
     });
@@ -87,7 +94,7 @@ export class CartService {
   async refresh() {
     const customer = this.customer();
     if (!customer || customer !== this.owner() || this.busy()) return;
-    this.operation.set(true);
+    this.operation.set({ kind: 'refresh' });
     this.failure.set('');
     try {
       await this.load(customer);
@@ -96,12 +103,12 @@ export class CartService {
         this.failure.set(toApiProblem(error).message);
       }
     } finally {
-      if (this.isCurrent(customer)) this.operation.set(false);
+      if (this.isCurrent(customer)) this.operation.set(null);
     }
   }
 
   add(productId: number, quantity = 1) {
-    return this.change(async (options, customer) => {
+    return this.change({ kind: 'add', productId }, async (options, customer) => {
       const cart = await this.send(this.http.post<CartSummary>(`${CART_URL}/items`, { productId, quantity }, options));
       if (this.isCurrent(customer)) {
         this.summary.set(cart);
@@ -111,21 +118,21 @@ export class CartService {
   }
 
   setQuantity(productId: number, quantity: number) {
-    return this.change(async (options, customer) => {
+    return this.change({ kind: 'quantity', productId }, async (options, customer) => {
       const cart = await this.send(this.http.put<CartSummary>(`${CART_URL}/items/${productId}`, { quantity }, options));
       if (this.isCurrent(customer)) this.summary.set(cart);
     });
   }
 
   remove(productId: number) {
-    return this.change(async (options, customer) => {
+    return this.change({ kind: 'remove', productId }, async (options, customer) => {
       const cart = await this.send(this.http.delete<CartSummary>(`${CART_URL}/items/${productId}`, options));
       if (this.isCurrent(customer)) this.summary.set(cart);
     });
   }
 
   clear() {
-    return this.change(async (options, customer) => {
+    return this.change({ kind: 'clear' }, async (options, customer) => {
       for (const { productId } of this.lines()) {
         if (!this.isCurrent(customer)) return;
         const cart = await this.send(this.http.delete<CartSummary>(`${CART_URL}/items/${productId}`, options));
@@ -138,10 +145,10 @@ export class CartService {
     this.feedback.set(null);
   }
 
-  private async change(action: (options: { headers: HttpHeaders }, customer: LoginResponse) => Promise<void>) {
+  private async change(operation: CartOperation, action: (options: { headers: HttpHeaders }, customer: LoginResponse) => Promise<void>) {
     const customer = this.customer();
     if (!customer || customer !== this.owner() || this.busy() || !this.ready() || this.failure()) return;
-    this.operation.set(true);
+    this.operation.set(operation);
     this.feedback.set(null);
     try {
       await action(this.options(customer), customer);
@@ -160,7 +167,7 @@ export class CartService {
         }
       }
     } finally {
-      if (this.isCurrent(customer)) this.operation.set(false);
+      if (this.isCurrent(customer)) this.operation.set(null);
     }
   }
 

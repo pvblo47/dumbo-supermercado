@@ -1,0 +1,73 @@
+@if (recommendations().length) {
+  <section class="reminder" aria-labelledby="cart-recommendations-title">
+    <div class="reminder-copy">
+      <div class="basket" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 10 4-6 4 6M3 10h18l-2 9H5Zm6 3 1 3m5-3-1 3" /></svg>
+      </div>
+      <div><h2 id="cart-recommendations-title">Para completar tu compra</h2><p>¿Te falta algo? Revisa las sugerencias cuando quieras.</p></div>
+    </div>
+    <button #suggestionsTrigger type="button" class="reopen" aria-haspopup="dialog" aria-controls="cart-suggestions" [disabled]="cart.busy()" (click)="open(suggestionsTrigger)">
+      Ver sugerencias
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+    </button>
+  </section>
+} @else if (fetching()) {
+  <div class="reminder"><app-dumbo-loader size="inline" label="Cargando sugerencias…" /></div>
+}
+
+<dialog #dialog id="cart-suggestions" aria-labelledby="cart-suggestions-title" aria-describedby="cart-suggestions-description" (close)="onClose()">
+  <header class="dialog-heading">
+    <div>
+      <h2 id="cart-suggestions-title" tabindex="-1" autofocus>Para completar tu compra</h2>
+      <p id="cart-suggestions-description">Usa las flechas o desliza para ver más productos. Agrega solo lo que necesites.</p>
+    </div>
+    <button type="button" class="icon-button" aria-label="Cerrar sugerencias" (click)="dismiss()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+  </header>
+
+  <div class="dialog-body">
+    <div class="carousel" role="region" aria-roledescription="carrusel" aria-label="Productos sugeridos">
+      <button type="button" class="icon-button previous" aria-label="Productos anteriores" aria-controls="cart-suggestions-products" [disabled]="!canScrollBack()" (click)="move(-1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+      </button>
+      <ul #track id="cart-suggestions-products" class="track" aria-label="Sugerencias para el carrito" tabindex="0" (scroll)="updateCarousel()" (keydown.arrowleft)="moveWithKeyboard($event, -1)" (keydown.arrowright)="moveWithKeyboard($event, 1)">
+        @for (product of items(); track product.id; let i = $index) {
+          <li class="suggestion">
+            <div class="media photo-frame">
+              @if (product.imageUrl) {
+                <img #photo="appFallbackImage" [src]="product.imageUrl" alt="" [loading]="isOpen() && i < 3 ? 'eager' : 'lazy'" decoding="async" appFallbackImage />
+                @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" /> }
+              } @else {
+                <span>Sin imagen</span>
+              }
+            </div>
+            <div class="product-copy">
+              <h3>{{ product.name }}</h3>
+              <p>{{ product.presentation }}</p>
+              <strong>{{ formatPrice(product.price) }}</strong>
+              <button type="button" class="add" [disabled]="cart.busy() || cartIds().has(product.id)" [attr.aria-label]="cartIds().has(product.id) ? product.name + ' en el carrito' : 'Agregar ' + product.name + ' al carrito'" (click)="add(product)">
+                @if (adding(product.id)) { <app-dumbo-loader /> Agregando… }
+                @else { {{ cartIds().has(product.id) ? 'Agregado' : 'Agregar' }} }
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+      <button type="button" class="icon-button next" aria-label="Más productos sugeridos" aria-controls="cart-suggestions-products" [disabled]="!canScrollForward()" (click)="move(1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <footer class="dialog-footer">
+    <p role="status">{{ feedback() || ('Tu carrito tiene ' + cart.count() + (cart.count() === 1 ? ' producto.' : ' productos.')) }}</p>
+    <div class="dialog-actions">
+      <a routerLink="/catalogo">Volver al catálogo</a>
+      <button type="button" class="done" (click)="dismiss()">
+        {{ addedSomething() ? 'Ir al carrito' : 'No agregar nada' }}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+      </button>
+    </div>
+  </footer>
+</dialog>

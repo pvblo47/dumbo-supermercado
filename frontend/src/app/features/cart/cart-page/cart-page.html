@@ -1,15 +1,18 @@
 <section class="cart" aria-labelledby="cart-title">
+  @let activeOrderId = cart.activeOrderId();
+  @let pending = cart.pending();
+  <app-checkout-steps [active]="0" />
   <div class="heading">
     <app-decor kind="blob-a" class="heading-blob" />
     <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />TU COMPRA</span>
-    <h1 id="cart-title">Carrito</h1>
+    <h1 #cartHeading id="cart-title" tabindex="-1">Carrito de compras</h1>
     @if (cart.canUseCart() && !cart.loading() && !cart.loadError()) {
       <p class="count" aria-live="polite">{{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}</p>
     }
   </div>
 
-  @if (cart.restoring() || cart.loading()) {
-    <div class="message" role="status">Estamos cargando tu carrito.</div>
+  @if (cart.restoring() || cart.loading() || pending?.kind === 'refresh') {
+    <div class="message"><app-dumbo-loader size="page" label="Estamos cargando tu carrito." /></div>
   } @else if (!cart.signedIn()) {
     <div class="message">
       <h2>Inicia sesión para ver tu carrito</h2>
@@ -23,13 +26,20 @@
       <button type="button" class="primary" [disabled]="cart.busy()" (click)="cart.refresh()">Reintentar</button>
     </div>
   } @else if (cart.lines().length) {
+    @if (activeOrderId) {
+      <div class="cart-lock" role="status">
+        <strong>Tienes un pedido en curso</strong>
+        <p>Tus productos siguen en el carrito. Podrás editarlos cuando se resuelva el pedido.</p>
+      </div>
+    }
     <div class="layout">
       <ul class="lines" role="list">
         @for (line of cart.lines(); track line.productId) {
           <li class="line">
-            <a class="thumb" [routerLink]="['/catalogo/producto', line.productId]" tabindex="-1" aria-hidden="true">
+            <a class="thumb photo-frame" [routerLink]="['/catalogo/producto', line.productId]" tabindex="-1" aria-hidden="true">
               @if (line.imageUrl) {
-                <img [src]="line.imageUrl" alt="" appFallbackImage />
+                <img #photo="appFallbackImage" [src]="line.imageUrl" alt="" appFallbackImage />
+                @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" /> }
               } @else {
                 <span class="no-image">Sin imagen</span>
               }
@@ -42,9 +52,17 @@
               } @else if (line.quantity > line.availableStock) {
                 <p class="stock-warning">Stock disponible: {{ line.availableStock }}</p>
               }
-              <button type="button" class="remove" [disabled]="cart.busy()" (click)="cart.remove(line.productId)">Quitar<span class="sr-only"> {{ line.name }}</span></button>
+              @if (!activeOrderId) {
+                <button type="button" class="remove" [disabled]="cart.busy()" (click)="cart.remove(line.productId)">Quitar<span class="sr-only"> {{ line.name }}</span></button>
+              }
             </div>
-            <div class="qty"><app-add-to-cart [product]="{ id: line.productId, name: line.name, stock: line.availableStock }" [editing]="true" /></div>
+            <div class="qty">
+              @if (activeOrderId) {
+                <span class="held-quantity">Cantidad {{ line.quantity }}</span>
+              } @else {
+                <app-add-to-cart [product]="{ id: line.productId, name: line.name, stock: line.availableStock }" [editing]="true" />
+              }
+            </div>
             <strong class="subtotal">{{ formatPrice(line.lineTotal) }}</strong>
           </li>
         }
@@ -54,12 +72,23 @@
         <h2 id="summary-title">Resumen</h2>
         <div class="row"><span>Productos</span><span>{{ cart.count() }}</span></div>
         <div class="row total"><span>Total estimado</span><strong>{{ formatPrice(cart.total()) }}</strong></div>
-        <p class="note">Revisa el precio y el stock vigentes antes de continuar.</p>
-        <a class="primary review-link" routerLink="/compra/revision">Revisar compra</a>
+        @if (activeOrderId) {
+          <a class="primary review-link" [routerLink]="['/compra/confirmacion', activeOrderId]">Ver estado del pedido</a>
+        } @else {
+          <p class="note">Revisa el precio y el stock vigentes antes de continuar.</p>
+          <a class="primary review-link" routerLink="/compra/revision">Revisar compra</a>
+        }
         <a class="secondary-link" routerLink="/catalogo">Seguir comprando</a>
-        <button type="button" class="clear" [disabled]="cart.busy()" (click)="cart.clear()">Vaciar carrito</button>
+        @if (!activeOrderId) {
+          <button type="button" class="clear" [disabled]="cart.busy()" (click)="cart.clear()">
+            @if (pending?.kind === 'clear') { <app-dumbo-loader /> Vaciando carrito… } @else { Vaciar carrito }
+          </button>
+        }
       </aside>
     </div>
+    @if (!activeOrderId) {
+      <app-cart-suggestions [returnFocus]="cartHeading" />
+    }
   } @else {
     <div class="message">
       <h2>Aún no agregas productos</h2>

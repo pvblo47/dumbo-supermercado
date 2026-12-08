@@ -9,6 +9,7 @@ import { toApiProblem } from '../../../core/auth/api-problem';
 import { passwordsMatch, strongPassword, WEAK_PASSWORD_MESSAGE } from '../../../core/auth/password-rules';
 import { SessionService } from '../../../core/auth/session.service';
 import { Decor } from '../../../shared/decor/decor';
+import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { LOGIN_PATH } from '../account-paths';
 import { PasswordField } from '../password-field/password-field';
 
@@ -29,7 +30,7 @@ const MESSAGES: Record<Field, Record<string, string>> = {
 
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink, Decor, PasswordField],
+  imports: [ReactiveFormsModule, RouterLink, Decor, PasswordField, DumboLoader],
   templateUrl: './register-page.html',
   styleUrl: '../account-form.scss',
 })

@@ -42,6 +42,7 @@ describe('HomePage', () => {
 
   it('muestra esqueletos mientras carga', () => {
     expect(root().querySelectorAll('.sk').length).toBeGreaterThan(0);
+    expect(getComputedStyle(root().querySelector('.skeleton-hero')!).visibility).toBe('visible');
     http.expectOne('/api/products').flush([]);
   });
 
@@ -85,6 +86,22 @@ describe('HomePage', () => {
     expect(names).toEqual(['Leche', 'Pan', 'Arroz', 'Manzana']);
     expect(text()).toContain('Selección según el precio de la presentación completa.');
     expect(text()).toContain('$800');
+  });
+
+  it('muestra y filtra el catálogo debajo de los económicos con la misma carga de productos', () => {
+    load(products);
+    const catalog = root().querySelector('#productos')!;
+    expect(catalog.previousElementSibling?.id).toBe('economicos');
+    expect(catalog.querySelector('h2')?.textContent).toBe('Todos los productos');
+    const dairy = Array.from(catalog.querySelectorAll<HTMLButtonElement>('.chip')).find(button => button.textContent?.includes('Lácteos'))!;
+    dairy.click();
+    fixture.detectChanges();
+    const stock = catalog.querySelector<HTMLInputElement>('input[name=stock]')!;
+    stock.click();
+    fixture.detectChanges();
+    expect(dairy.getAttribute('aria-pressed')).toBe('true');
+    expect(Array.from(catalog.querySelectorAll('.card h3'), name => name.textContent)).toEqual(['Leche']);
+    http.expectNone('/api/products');
   });
 
   describe('explora por categoría', () => {

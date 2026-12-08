@@ -8,6 +8,7 @@ import { Product } from '../../../core/api/product.model';
 import { ProductService } from '../../../core/api/product.service';
 import { categoryTone } from '../../../shared/category-style';
 import { Decor } from '../../../shared/decor/decor';
+import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { FallbackImageDirective } from '../../../shared/fallback-image.directive';
 import { formatPrice } from '../../../shared/format-price';
 import { normalizeText, summarizeCategories } from '../../home/home-selection';
@@ -24,7 +25,7 @@ const RELATED_LIMIT = 4;
 // La API aún no expone GET /api/products/:id, por eso se busca en el listado.
 @Component({
   selector: 'app-product-detail',
-  imports: [RouterLink, Decor, AddToCart, FavoriteButton, FallbackImageDirective],
+  imports: [RouterLink, Decor, DumboLoader, AddToCart, FavoriteButton, FallbackImageDirective],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
 })

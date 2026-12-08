@@ -28,7 +28,6 @@ div[data-field] { display: grid; gap: 6px; }
 .submit:hover:not(:disabled) { background: var(--forest); }
 .submit:active:not(:disabled) { transform: scale(.98); }
 .submit:disabled { opacity: .7; cursor: progress; }
-.spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: white; border-radius: 50%; animation: spin 700ms linear infinite; }
 .alt { margin: 18px 0 0; font-size: 13px; text-align: center; color: var(--muted); }
 .alt a { font-weight: 700; color: var(--green); }
 
@@ -45,7 +44,6 @@ div[data-field] { display: grid; gap: 6px; }
 .button.primary:hover { background: var(--forest); }
 .button.ghost { border: 1px solid var(--mint-deep); background: var(--mint); color: var(--green); }
 :focus-visible { outline: 3px solid #b16d2f; outline-offset: 3px; }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 860px) {
   .account { grid-template-columns: 1fr; gap: 16px; }
@@ -59,7 +57,6 @@ div[data-field] { display: grid; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .field input, .submit { transition: none; }
-  .spinner { animation-duration: 2s; }
 }
 
 .review-data { display: grid; gap: 12px; margin: 0 0 20px; }

@@ -1,0 +1,80 @@
+:host { display: block; }
+.reminder {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px;
+  padding: 14px 18px; border: 1px solid var(--mint-deep); border-radius: var(--radius-lg); background: var(--mint);
+}
+.reminder-copy { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.basket { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--paper); color: var(--green); }
+.reminder h2 { margin: 0 0 4px; font-size: 16px; color: var(--forest); }
+.reminder p { margin: 0; font-size: 13px; color: var(--muted); }
+
+dialog {
+  width: min(940px, 100% - 36px); max-width: none; max-height: min(88dvh, 740px); margin: auto; padding: 0;
+  overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg);
+  color: var(--ink); background: var(--paper); box-shadow: 0 24px 72px rgb(14 58 40 / 24%);
+}
+dialog[open] { display: flex; flex-direction: column; animation: suggestions-in 230ms var(--ease-out) both; }
+dialog::backdrop { background: rgb(14 58 40 / 44%); backdrop-filter: blur(4px); }
+.dialog-heading, .dialog-footer { display: flex; justify-content: space-between; gap: 16px; padding: 18px 24px; background: var(--cream); }
+.dialog-heading { align-items: flex-start; border-bottom: 1px solid var(--line); }
+.dialog-heading h2 { font-size: clamp(21px, 3vw, 28px); line-height: 1.15; letter-spacing: -.55px; margin: 0 0 8px; color: var(--forest); }
+.dialog-heading h2:focus { outline: none; }
+.dialog-heading p, .dialog-footer p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.dialog-body { min-height: 0; overflow: auto; padding: 16px 20px; overscroll-behavior: contain; }
+.carousel { display: grid; align-items: center; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 12px; }
+.track {
+  position: relative; display: flex; gap: 12px; overflow: auto hidden; margin: 0; padding: 1px 1px 10px;
+  list-style: none; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin;
+  scrollbar-color: var(--sage) var(--mint); border-radius: 12px;
+}
+.suggestion {
+  display: flex; flex-direction: column; flex: 0 0 calc((100% - 24px) / 3); min-width: 0;
+  overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); scroll-snap-align: start;
+}
+.media { display: grid; place-items: center; min-height: 110px; padding: 8px; background: var(--mint); color: var(--muted); font-size: 12px; }
+.media img { display: block; width: 96px; height: 96px; object-fit: contain; }
+.product-copy { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 4px; padding: 13px; }
+.product-copy h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.product-copy p { margin: 0; color: var(--muted); font-size: 12px; }
+.product-copy strong { display: block; margin-bottom: 7px; font-size: 19px; color: var(--forest); }
+.dialog-footer { align-items: center; border-top: 1px solid var(--line); }
+.dialog-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; flex-wrap: wrap; }
+.dialog-actions a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-size: 13px; text-underline-offset: 3px; }
+
+.icon-button, .add, .done, .reopen {
+  min-height: 44px; border: 1px solid var(--mint-deep); border-radius: 999px; background: var(--paper); color: var(--forest);
+  font-size: 13px; font-weight: 700; cursor: pointer; transition: background 200ms ease, border-color 200ms ease, transform 120ms ease;
+}
+.icon-button { flex: none; display: grid; place-items: center; width: 44px; padding: 0; }
+.basket svg, .icon-button svg, .done svg, .reopen svg { width: 18px; height: 18px; flex: none; }
+.done, .reopen { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 16px; white-space: nowrap; }
+.done { border-color: var(--green); background: var(--green); color: white; }
+.add { margin-top: auto; padding: 0 14px; background: var(--mint); }
+.icon-button:hover:not(:disabled), .add:hover:not(:disabled), .reopen:hover:not(:disabled) { background: var(--mint-deep); border-color: var(--sage); }
+.done:hover { background: var(--forest); border-color: var(--forest); }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { cursor: default; opacity: .55; }
+:focus-visible { outline: 3px solid #b16d2f; outline-offset: 3px; }
+.track :focus-visible { outline-offset: -3px; }
+@keyframes suggestions-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+
+@media (max-width: 720px) {
+  .suggestion { flex-basis: calc((100% - 12px) / 2); }
+}
+@media (max-width: 540px) {
+  dialog { width: calc(100% - 20px); max-height: 92dvh; }
+  .dialog-heading, .dialog-footer { gap: 8px; padding: 14px; }
+  .dialog-body { padding: 8px 14px; }
+  .carousel { grid-template-columns: 1fr 44px 44px; gap: 5px 8px; }
+  .track { grid-area: 1 / 1 / 2 / -1; }
+  .previous { grid-area: 2 / 2; }
+  .next { grid-area: 2 / 3; }
+  .suggestion { flex-basis: clamp(148px, 68%, 210px); }
+  .dialog-footer, .reminder { flex-wrap: wrap; }
+  .dialog-actions { width: 100%; justify-content: space-between; gap: 8px; }
+  .reminder .reopen { margin-left: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] { animation: none; }
+  button { transition: none; }
+}

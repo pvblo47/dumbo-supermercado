@@ -1,16 +1,20 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { map, of, switchMap, timer } from 'rxjs';
 import { SessionService } from './core/auth/session.service';
 import { CartService } from './core/cart/cart.service';
 import { FavoritesService } from './core/favorites/favorites.service';
 import { ProductQuickView } from './features/products/product-quick-view/product-quick-view';
 import { Decor } from './shared/decor/decor';
+import { DumboLoader } from './shared/dumbo-loader/dumbo-loader';
 import { prefersReducedMotion } from './shared/motion';
+import { StoreNavigation } from './shared/store-navigation/store-navigation';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Decor, ProductQuickView],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Decor, DumboLoader, ProductQuickView, StoreNavigation],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -19,6 +23,9 @@ export class App {
   protected readonly cart = inject(CartService);
   protected readonly session = inject(SessionService);
   protected readonly favorites = inject(FavoritesService);
+  protected readonly pageLoading = toSignal(toObservable(inject(Router).currentNavigation).pipe(
+    switchMap(current => current ? timer(150).pipe(map(() => true)) : of(false)),
+  ), { initialValue: false });
 
   scrollToTop(event: Event) {
     event.preventDefault();

@@ -1,0 +1,72 @@
+h1 { margin-bottom: 20px; color: var(--ink); font-size: clamp(26px, 4vw, 34px); }
+.receipt {
+  max-width: 660px;
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: white;
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+.receipt h2 { margin: 0 0 8px; color: var(--forest); }
+.receipt h3 { margin: 22px 0 8px; }
+.receipt p, .receipt dt { color: var(--muted); }
+.receipt dl { display: grid; gap: 12px; margin-top: 22px; }
+.receipt dt { font-size: 12px; }
+.receipt dd { margin: 3px 0 0; overflow-wrap: anywhere; font-size: 14px; }
+.receipt ul { margin: 0; padding: 0; list-style: none; }
+.receipt-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.receipt-row strong { white-space: nowrap; }
+.total { color: var(--forest); font-size: 18px; font-weight: 700; }
+.action { display: inline-grid; min-height: 44px; place-items: center; margin-top: 20px; padding: 8px 20px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; margin-top: 20px; }
+.actions .action { margin-top: 0; }
+.message .actions { justify-content: center; }
+.secondary { border: 1px solid var(--line); background: white; color: var(--forest); }
+.secondary:hover { background: var(--mint); }
+.action:disabled { opacity: .65; cursor: wait; }
+.cancel-action { color: #8a3326; }
+.cancel-action:hover { background: #fff4f1; }
+.payment-timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--mint);
+  color: var(--forest);
+}
+.payment-timer p { margin: 4px 0 0; font-size: 13px; }
+.payment-timer time { font-size: 26px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.payment-timer.expired { background: #fff8e8; }
+.payment-timer.expired p { margin: 0; color: var(--ink); }
+.status-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; }
+.status-links a, .status-links button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--forest);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.status-links button { cursor: pointer; }
+.status-links button:disabled { opacity: .65; cursor: wait; }
+.status-links span { color: var(--muted); font-size: 13px; }
+.cancel-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: white;
+  color: var(--ink);
+}
+.cancel-dialog::backdrop { background: rgb(14 58 40 / 40%); }
+.cancel-dialog .actions { justify-content: flex-end; }
+.receipt .action-error { color: #8a3326; font-size: 14px; }
+.status-note { margin-top: 12px; font-size: 13px; }

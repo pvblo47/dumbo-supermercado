@@ -1,14 +1,17 @@
 @let current = session.current();
-<section class="cart review" aria-labelledby="review-title">
-  <div class="heading">
-    <app-decor kind="blob-a" class="heading-blob" />
-    <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />TU COMPRA</span>
-    <h1 id="review-title">Revisión de compra</h1>
-    <p class="count">Revisa los productos, la disponibilidad y el total actualizado.</p>
-  </div>
+<section class="review" aria-labelledby="review-title">
+  <app-checkout-steps [active]="1" />
+  <header class="review-header">
+    <div>
+      <p class="eyebrow">Revisión del pedido</p>
+      <h1 id="review-title">Datos y pago</h1>
+      <p>Revisa tus datos, los productos y el total de tu compra.</p>
+    </div>
+    <a class="edit-link" routerLink="/carrito">Editar carrito</a>
+  </header>
 
   @if (session.restoring()) {
-    <div class="message" role="status">Estamos verificando tu sesión.</div>
+    <div class="message"><app-dumbo-loader size="page" label="Estamos verificando tu sesión." /></div>
   } @else if (!current) {
     <div class="message">
       <h2>Inicia sesión para revisar tu compra</h2>
@@ -31,42 +34,74 @@
         <p class="review-warning" role="alert">{{ issue.message }}</p>
       }
 
-      <div class="layout">
-        <ul class="lines" role="list" aria-label="Productos de la compra">
-          @for (line of review.cart.items; track line.productId) {
-            <li class="line" [class.line-unavailable]="line.quantity > line.availableStock">
-              <div class="thumb" aria-hidden="true">
-                @if (line.imageUrl) {
-                  <img [src]="line.imageUrl" alt="" appFallbackImage />
-                } @else {
-                  <span class="no-image">Sin imagen</span>
-                }
+      <div class="review-layout">
+        <div class="checkout-data">
+          <section class="checkout-block" aria-labelledby="customer-title">
+            <h2 id="customer-title">Datos del cliente</h2>
+            <dl class="customer-grid">
+              <div><dt>Nombre</dt><dd>{{ current.account.firstName }} {{ current.account.lastName }}</dd></div>
+              <div><dt>Correo</dt><dd>{{ current.account.email }}</dd></div>
+              <div><dt>Teléfono</dt><dd>{{ current.account.phone || 'Sin teléfono registrado' }}</dd></div>
+            </dl>
+          </section>
+          <section class="checkout-block" aria-labelledby="payment-title">
+            <h2 id="payment-title">Método de pago</h2>
+            <div class="payment-provider">
+              <strong>Webpay <span>Plus</span></strong>
+              <p>Pago a través de Transbank.</p>
+            </div>
+            @if (review.canProceed) {
+              <p id="payment-note" class="note">
+                Hay stock para tu pedido.
+                @if (!review.paymentEnabled) { El pago en línea aún no está habilitado. }
+                @else if (!validAmount(review.cart.total)) { Webpay requiere un total mayor a cero en pesos enteros. }
+              </p>
+            } @else {
+              <p id="payment-note" class="note">Ajusta las cantidades en tu carrito para continuar.</p>
+            }
+            @if (paymentError()) {
+              <p class="review-warning" role="alert">{{ paymentError() }}</p>
+              <button class="edit-link refresh-link" (click)="retry()" type="button">Actualizar revisión</button>
+            }
+            <button class="primary payment-button" type="button" aria-describedby="payment-note"
+              [disabled]="!review.paymentEnabled || !review.canProceed || !validAmount(review.cart.total) || sending()"
+              (click)="confirmation.showModal()">
+              @if (sending()) { <app-dumbo-loader /> Preparando el pago… } @else { Continuar a Webpay }
+            </button>
+            @if (preparedOrderId() || review.activeOrderId; as orderId) {
+              <a class="edit-link order-link" [routerLink]="['/compra/confirmacion', orderId]">Ver estado de mi pedido</a>
+            }
+            <dialog #confirmation class="payment-dialog" aria-labelledby="confirm-payment-title">
+              <h2 id="confirm-payment-title">Confirmar compra</h2>
+              <p>¿Está seguro que desea procesar la compra por un total de <strong>{{ formatPrice(review.cart.total) }} CLP</strong>?</p>
+              <div class="dialog-actions">
+                <button class="payment-button" type="button" (click)="confirmation.close()" autofocus>Cancelar</button>
+                <button class="primary payment-button" type="button" (click)="pay(review, confirmation)">Confirmar y pagar</button>
               </div>
-              <div class="info">
-                <span class="name">{{ line.name }}</span>
-                <p class="presentation">{{ line.presentation }} · {{ formatPrice(line.unitPrice) }} c/u</p>
-                @if (line.quantity > line.availableStock) {
-                  <p class="stock-warning">
-                    @if (line.availableStock === 0) { Agotado } @else { Stock disponible: {{ line.availableStock }} }
-                  </p>
-                }
-              </div>
-              <span class="qty">{{ line.quantity }} {{ line.quantity === 1 ? 'unidad' : 'unidades' }}</span>
-              <strong class="subtotal">{{ formatPrice(line.lineTotal) }}</strong>
-            </li>
-          }
-        </ul>
-
+            </dialog>
+          </section>
+        </div>
         <aside class="summary" aria-labelledby="review-summary">
-          <h2 id="review-summary">Resumen</h2>
+          <span class="receipt-brand" aria-hidden="true">dumbo</span>
+          <h2 id="review-summary" class="eyebrow">Resumen de compra</h2>
+          <ul class="receipt-lines" aria-label="Productos de la compra">
+            @for (line of review.cart.items; track line.productId) {
+              <li class="receipt-line">
+                <div>
+                  <span class="qty">{{ line.quantity }} <span aria-hidden="true">×</span><span class="sr-only"> {{ line.quantity === 1 ? 'unidad de' : 'unidades de' }}</span></span>
+                  <span>{{ line.name }}</span>
+                  @if (line.quantity > line.availableStock) {
+                    <p class="stock-warning">
+                      @if (line.availableStock === 0) { Agotado } @else { Stock disponible: {{ line.availableStock }} }
+                    </p>
+                  }
+                </div>
+                <strong>{{ formatPrice(line.lineTotal) }}</strong>
+              </li>
+            }
+          </ul>
           <div class="row"><span>Unidades</span><span>{{ review.cart.itemCount }}</span></div>
           <div class="row total"><span>Total revisado</span><strong>{{ formatPrice(review.cart.total) }}</strong></div>
-          @if (review.canProceed) {
-            <p class="note">Hay stock para las cantidades indicadas. El pago en línea estará disponible próximamente.</p>
-          } @else {
-            <p class="note">Ajusta las cantidades en tu carrito para continuar.</p>
-          }
-          <a class="secondary-link" routerLink="/carrito">Volver al carrito</a>
         </aside>
       </div>
     } @else {
@@ -76,6 +111,6 @@
       </div>
     }
   } @else {
-    <div class="message" role="status">Estamos comprobando el precio y el stock.</div>
+    <div class="message"><app-dumbo-loader size="page" label="Estamos comprobando el precio y el stock." /></div>
   }
 </section>

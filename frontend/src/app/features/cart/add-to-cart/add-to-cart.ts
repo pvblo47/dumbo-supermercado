@@ -2,11 +2,12 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Product } from '../../../core/api/product.model';
 import { CartService } from '../../../core/cart/cart.service';
+import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { LOGIN_PATH } from '../../account/account-paths';
 
 @Component({
   selector: 'app-add-to-cart',
-  imports: [RouterLink],
+  imports: [RouterLink, DumboLoader],
   templateUrl: './add-to-cart.html',
   styleUrl: './add-to-cart.scss',
   host: { '[class.large]': 'size() === "large"' },
@@ -25,8 +26,13 @@ export class AddToCart {
   protected readonly canUseCart = this.cart.canUseCart;
   protected readonly signedIn = this.cart.signedIn;
   protected readonly restoring = this.cart.restoring;
+  protected readonly loadingCart = this.cart.loading;
   protected readonly loadError = this.cart.loadError;
   protected readonly disabled = computed(() => this.cart.busy() || this.cart.loading() || !!this.cart.loadError());
+  protected readonly updating = computed(() => {
+    const operation = this.cart.pending();
+    return operation !== null && 'productId' in operation && operation.productId === this.product().id;
+  });
   protected readonly quantity = computed(() => this.cart.quantityOf(this.product().id));
   protected readonly stock = computed(() => this.cart.lineFor(this.product().id)?.availableStock ?? this.product().stock);
   protected readonly atLimit = computed(() => this.quantity() >= this.stock());

@@ -3,6 +3,9 @@
 .heading-blob { position: absolute; z-index: -1; top: -70px; right: -50px; width: 240px; height: 240px; color: var(--sage); opacity: .4; }
 h1 { font-size: 28px; letter-spacing: -.8px; line-height: 1.2; margin: 10px 0 4px; color: var(--ink); }
 .count { margin: 0; font-size: 13px; color: var(--muted); }
+.cart-lock { margin-bottom: 18px; padding: 15px 18px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--mint); color: var(--forest); }
+.cart-lock p { margin: 4px 0 0; font-size: 14px; }
+.held-quantity { font-size: 13px; color: var(--muted); }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
 .lines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }

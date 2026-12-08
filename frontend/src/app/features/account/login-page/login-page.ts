@@ -5,12 +5,13 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toApiProblem } from '../../../core/auth/api-problem';
 import { SessionService } from '../../../core/auth/session.service';
 import { Decor } from '../../../shared/decor/decor';
+import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { FORGOT_PASSWORD_PATH, REGISTER_PATH } from '../account-paths';
 import { PasswordField } from '../password-field/password-field';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink, Decor, PasswordField],
+  imports: [ReactiveFormsModule, RouterLink, Decor, PasswordField, DumboLoader],
   templateUrl: './login-page.html',
   styleUrl: '../account-form.scss',
 })
@@ -43,7 +44,7 @@ export class LoginPage {
       next: () => {
         const destination = this.route.snapshot.queryParamMap.get('volver');
         // Solo rutas internas de la tienda. El carrito nunca se modifica al volver del login.
-        const safe = destination && /^\/(?:catalogo(?:\/producto\/[0-9]+)?|carrito|favoritos|compra\/revision)(?:\?|$)/.test(destination)
+        const safe = destination && /^\/(?:catalogo(?:\/producto\/[0-9]+)?|carrito|favoritos|compra\/(?:revision|confirmacion\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}))(?:\?|$)/i.test(destination)
           ? destination : '/catalogo';
         void this.router.navigateByUrl(safe).finally(() => this.sending.set(false));
       },
