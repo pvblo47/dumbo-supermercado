@@ -64,6 +64,10 @@ Comprobar `/api/health` y `/api/health/ready` **a través de la dirección web d
 
 ## DEV/PROD y pendientes
 
+Para el Hito 3, queda pendiente configurar y comprobar la réplica de PostgreSQL en el notebook. Antes de aplicar nuevas migraciones en `Dumbo-BD`, generar un respaldo actualizado de `dumbo` y comprobar que se puede restaurar en una base de prueba. El respaldo previo sirve como referencia de la ejecución anterior.
+
+La nueva API requiere las migraciones del checkout antes de arrancar. El orden, los permisos y la configuración del retorno HTTPS se detallan en el [plan de Webpay](PLAN_WEBPAY.md#verificación-y-despliegue).
+
 Las tres VM son un reparto por servicio; no equivalen a VM DEV y VM PROD. Mantener por ambiente imágenes, configuración, claves, puertos y volúmenes separados. Para PROD, cambiar también `APP_ENVIRONMENT` a `Production` en la VM backend y los nombres de proyecto de sus archivos locales. Este acuerdo no exige por sí solo seis VM: la infraestructura disponible y el aislamiento entre ambientes deben concretarse con el profesor.
 
 Los Compose base requieren arranque manual. Los overrides de Watchtower permiten seguir nuevas publicaciones de frontend y API; no actualizan PostgreSQL ni ejecutan migraciones. Estas plantillas no configuran HTTPS, usuarios SQL de ejecución, respaldos o aislamiento de red. No incluyen todavía almacenamiento de imágenes de producto, worker de reportes ni base analítica. Sus ubicaciones y recursos se resolverán al implementar esos módulos, conservando la separación confirmada de frontend, API y PostgreSQL.
