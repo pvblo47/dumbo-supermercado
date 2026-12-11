@@ -9,6 +9,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Dumbo.Infrastructure.Media;
+using Dumbo.Infrastructure.Imports;
+using Dumbo.Application.Products.Import;
 
 namespace Dumbo.Infrastructure;
 
@@ -34,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<ICartStore, CartStore>();
         services.AddScoped<IProductCatalog, ProductCatalog>();
         services.AddScoped<IProductAdminStore, ProductAdminStore>();
+        
 
         //Accounts
         services.AddSingleton<TimeProvider>(TimeProvider.System);
@@ -85,6 +88,11 @@ public static class DependencyInjection
             provider.GetRequiredService<IConfiguration>()["ProductImages:Path"]
             ?? Path.Combine(AppContext.BaseDirectory, "product-images")));
         services.AddSingleton<IProductImageStore, FileSystemProductImageStore>();
+        services.AddScoped<IProductSkuLookup, ProductSkuLookup>();
+        services.AddSingleton<IProductImportFileReader, ProductImportFileReader>();
+        services.AddSingleton<IProductTemplateWriter, ProductTemplateWriter>();
+
+        
 
         return services;
     }
