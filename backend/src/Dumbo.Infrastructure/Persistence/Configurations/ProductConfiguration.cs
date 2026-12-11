@@ -22,5 +22,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(product => product.Price).HasPrecision(12, 2);
         builder.Property(product => product.ImageUrl).HasMaxLength(2048);
         builder.Property(product => product.StockMin).HasDefaultValue(0);
+        builder.Property(product => product.Description).HasMaxLength(2000);
+        builder.Property(product => product.UnitOfMeasure).HasMaxLength(30).HasDefaultValue("Unidad");
     }
 }
