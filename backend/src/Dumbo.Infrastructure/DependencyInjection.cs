@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<ICartStore, CartStore>();
         services.AddScoped<IProductCatalog, ProductCatalog>();
         services.AddScoped<IProductAdminStore, ProductAdminStore>();
+        services.AddScoped<IProductBatchStore, ProductBatchStore>();
         
 
         //Accounts
