@@ -10,6 +10,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Dumbo.Infrastructure.Media;
+using Dumbo.Infrastructure.Imports;
+using Dumbo.Application.Products.Import;
 
 namespace Dumbo.Infrastructure;
 
@@ -33,6 +36,9 @@ public static class DependencyInjection
         services.AddScoped<IDatabaseReadinessChecker, DatabaseReadinessChecker>();
         services.AddScoped<IProductCatalog, ProductCatalog>();
         services.AddScoped<ICartStore, CartStore>();
+        services.AddScoped<IProductAdminStore, ProductAdminStore>();
+        services.AddScoped<IProductBatchStore, ProductBatchStore>();
+        
         services.AddScoped<ICheckoutReservationStore, CheckoutReservationStore>();
         services.AddScoped<WebpayOrderStart>();
         services.AddScoped<WebpayOrderResults>();
@@ -92,6 +98,19 @@ public static class DependencyInjection
             throw new InvalidOperationException(
                 "Falta la configuración 'Resend:ApiKey' (variable de entorno Resend__ApiKey) para enviar correos.");
         });
+
+        // Product images: directory on disk. In Docker, a volume is mounted and
+        // ProductImages__Path is configured; in development, a folder beside the binaries is used.
+        // Resolved lazily so tests can substitute a temporary directory
+        services.AddSingleton(provider => new ProductImageSettings(
+            provider.GetRequiredService<IConfiguration>()["ProductImages:Path"]
+            ?? Path.Combine(AppContext.BaseDirectory, "product-images")));
+        services.AddSingleton<IProductImageStore, FileSystemProductImageStore>();
+        services.AddScoped<IProductSkuLookup, ProductSkuLookup>();
+        services.AddSingleton<IProductImportFileReader, ProductImportFileReader>();
+        services.AddSingleton<IProductTemplateWriter, ProductTemplateWriter>();
+
+        
 
         return services;
     }

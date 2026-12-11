@@ -15,3 +15,8 @@ services:
       Resend__From: ${RESEND_FROM:-}
     ports:
       - "${BACKEND_BIND_ADDRESS:?Define la IP privada de la VM backend}:${API_PORT:-8080}:8080"
+    volumes:
+      - product-images:/data/product-images
+      
+volumes:
+  product-images:
