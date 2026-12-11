@@ -7,9 +7,15 @@ export const CATALOG_STATE_KEY = 'dumbo.catalogo';
 @Injectable({ providedIn: 'root' })
 export class CatalogStateService {
   private readonly state = signal<Params>(read());
+  private readonly homeState = signal<Params>({});
 
   readonly params = this.state.asReadonly();
+  readonly homeParams = this.homeState.asReadonly();
   readonly hasFilters = () => Object.keys(this.state()).length > 0;
+
+  updateHome(params: Params) {
+    this.homeState.update(current => ({ ...current, ...params }));
+  }
 
   remember(params: Params) {
     const clean = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== ''));

@@ -9,12 +9,13 @@ public sealed record CartLine(
 
 public sealed record CartSummary(IReadOnlyList<CartLine> Items)
 {
+    public Guid? ActiveOrderId { get; init; }
     public long ItemCount => Items.Sum(line => (long)line.Quantity);
     public decimal Total => Items.Sum(line => line.LineTotal);
     public string Currency => "CLP";
 }
 
-public enum AddCartItemOutcome { Added, Invalid, ProductNotFound, InsufficientStock, SessionChanged }
+public enum AddCartItemOutcome { Added, Invalid, ProductNotFound, InsufficientStock, SessionChanged, CartLocked }
 
 public sealed record AddCartItemResult(
     AddCartItemOutcome Outcome,

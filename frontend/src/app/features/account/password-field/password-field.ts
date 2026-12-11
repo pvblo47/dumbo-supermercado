@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, effect, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { PASSWORD_RULES } from '../../../core/auth/password-rules';
 
@@ -20,9 +20,18 @@ export class PasswordField {
 
   readonly id = `password-${++nextId}`;
   readonly visible = signal(false);
-  readonly current = signal('');
+  private readonly current = signal('');
   readonly rules = PASSWORD_RULES;
   readonly passed = computed(() => new Set(this.rules.filter(rule => rule.test(this.current())).map(rule => rule.id)));
+
+  constructor() {
+    effect(onCleanup => {
+      const control = this.control();
+      this.current.set(control.value);
+      const changes = control.valueChanges.subscribe(value => this.current.set(value));
+      onCleanup(() => changes.unsubscribe());
+    });
+  }
 
   describedBy(): string | null {
     const ids = [this.showRules() ? `${this.id}-rules` : null, this.invalid() ? this.errorId() : null].filter(Boolean);

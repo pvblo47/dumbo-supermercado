@@ -43,8 +43,11 @@ builder.Services.AddScoped<CreateProductUseCase>();
 builder.Services.AddScoped<UploadProductImagesUseCase>();
 builder.Services.AddScoped<ValidateProductImportUseCase>();
 builder.Services.AddScoped<ImportProductsUseCase>();
+builder.Services.AddScoped<ReviewCheckoutUseCase>();
+builder.Services.AddScoped<ReserveCheckoutUseCase>();
 
 builder.Services.AddHostedService<EmailOutboxWorker>();
+builder.Services.AddHostedService<WebpayReconciliationWorker>();
 
 var app = builder.Build();
 

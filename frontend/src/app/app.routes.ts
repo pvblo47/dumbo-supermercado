@@ -24,9 +24,24 @@ export const routes: Routes = [
     title: 'Dumbo · Carrito',
   },
   {
+    path: 'compra/revision',
+    loadComponent: () => import('./features/cart/checkout-review-page/checkout-review-page').then(m => m.CheckoutReviewPage),
+    title: 'Dumbo · Datos y pago',
+  },
+  {
+    path: 'compra/confirmacion/:orderId',
+    loadComponent: () => import('./features/cart/checkout-confirmation-page/checkout-confirmation-page').then(m => m.CheckoutConfirmationPage),
+    title: 'Dumbo · Confirmación',
+  },
+  {
     path: 'favoritos',
     loadComponent: () => import('./features/favorites/favorites-page/favorites-page').then(m => m.FavoritesPage),
     title: 'Dumbo · Favoritos',
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./features/account/login-page/login-page').then(m => m.LoginPage),
+    title: 'Dumbo · Iniciar sesión',
   },
   {
     path: 'registro',

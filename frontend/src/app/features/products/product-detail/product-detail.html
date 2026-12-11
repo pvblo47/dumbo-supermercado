@@ -17,6 +17,7 @@
 
   @switch (state()) {
     @case ('loading') {
+      <app-dumbo-loader class="loading-caption" size="inline" label="Cargando producto…" />
       <div class="sheet" aria-hidden="true">
         <div class="media"><span class="sk photo"></span></div>
         <div class="body">
@@ -26,7 +27,6 @@
           <span class="sk line price"></span>
         </div>
       </div>
-      <p class="sr-only" aria-live="polite">Cargando producto...</p>
     }
     @case ('error') {
       <div class="message error" role="alert">
@@ -45,10 +45,11 @@
     @case ('ready') {
       @if (product(); as item) {
         <article class="sheet content-in" [class.is-out]="item.stock <= 0" [class.no-photo]="!item.imageUrl" aria-labelledby="detail-title">
-          <div class="media" [class.empty]="!item.imageUrl">
+          <div class="media photo-frame" [class.empty]="!item.imageUrl">
             <app-decor kind="blob-a" class="media-blob" />
             @if (item.imageUrl) {
-              <img [src]="item.imageUrl" [alt]="item.name" appFallbackImage />
+              <img #photo="appFallbackImage" [src]="item.imageUrl" [alt]="item.name" appFallbackImage />
+              @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" size="inline" /> }
             } @else {
               <span class="no-image">Sin imagen</span>
             }
@@ -96,9 +97,10 @@
               @for (other of related(); track other.id) {
                 <li class="card" [class.is-out]="other.stock <= 0">
                   <a [routerLink]="['/catalogo/producto', other.id]">
-                    <div class="card-media">
+                    <div class="card-media photo-frame">
                       @if (other.imageUrl) {
-                        <img [src]="other.imageUrl" [alt]="other.name" loading="lazy" appFallbackImage />
+                        <img #photo="appFallbackImage" [src]="other.imageUrl" [alt]="other.name" loading="lazy" appFallbackImage />
+                        @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" /> }
                       } @else {
                         <span class="no-image small">Sin imagen</span>
                       }

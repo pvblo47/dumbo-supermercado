@@ -1,59 +1,117 @@
-import { TestBed } from '@angular/core/testing';
-import { Product } from '../api/product.model';
-import { CART_STORAGE_KEY, CartService } from './cart.service';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
+import { LoginResponse } from '../auth/account.model';
+import { SessionService } from '../auth/session.service';
+import { CartLine, CartService } from './cart.service';
 
-const leche: Product = { id: 1, sku: 'LAC-001', name: 'Leche entera', category: 'Lácteos', presentation: 'Caja 1 litro', price: 1190, stock: 3, imageUrl: null };
-const pan: Product = { id: 2, sku: 'PAN-002', name: 'Marraqueta', category: 'Panadería', presentation: 'Kilo', price: 2100, stock: 10, imageUrl: null };
+const client: LoginResponse = {
+  accessToken: 'client-a', tokenType: 'Bearer', expiresAt: '2030-01-01T00:00:00Z',
+  account: { id: 'a', email: 'a@example.test', firstName: 'Ana', lastName: 'Pérez', phone: '', role: 'Client', status: 'Active' },
+};
+const leche: CartLine = {
+  productId: 1, sku: 'L1', name: 'Leche entera', presentation: '1 L', imageUrl: null,
+  availableStock: 3, unitPrice: 1190, quantity: 2, lineTotal: 2380,
+};
+const empty = { items: [], itemCount: 0, total: 0, currency: 'CLP' };
 
 describe('CartService', () => {
+  const account = signal<LoginResponse | null>(null);
   let cart: CartService;
+  let http: HttpTestingController;
 
   beforeEach(() => {
-    localStorage.removeItem(CART_STORAGE_KEY);
+    account.set(null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: SessionService, useValue: { current: account, restoring: signal(false), signOut: () => account.set(null) } },
+      ],
+    });
     cart = TestBed.inject(CartService);
+    http = TestBed.inject(HttpTestingController);
+    TestBed.tick();
   });
 
-  afterEach(() => localStorage.removeItem(CART_STORAGE_KEY));
+  afterEach(() => http.verify());
 
-  it('suma cantidades y calcula el total', () => {
-    cart.add(leche);
-    cart.add(leche);
-    cart.add(pan);
-    expect(cart.quantityOf(1)).toBe(2);
-    expect(cart.count()).toBe(3);
-    expect(cart.total()).toBe(2 * 1190 + 2100);
+  async function startCart(items: CartLine[] = []) {
+    account.set(client);
+    TestBed.tick();
+    const get = http.expectOne({ url: '/api/cart', method: 'GET' });
+    expect(get.request.headers.get('Authorization')).toBe('Bearer client-a');
+    get.flush({ ...empty, items, total: items[0]?.lineTotal ?? 0, itemCount: items[0]?.quantity ?? 0 });
+    await Promise.resolve();
+    await Promise.resolve();
+  }
+
+  it('requiere sesión de cliente para consultar o modificar el carrito', async () => {
+    await cart.add(1);
+    http.expectNone('/api/cart/items');
+    account.set({ ...client, account: { ...client.account, role: 'Worker' } });
+    TestBed.tick();
+    expect(cart.signedIn()).toBeTrue();
+    expect(cart.canUseCart()).toBeFalse();
+    http.expectNone('/api/cart');
   });
 
-  it('no supera el stock ni agrega productos sin stock', () => {
-    cart.add(leche, 10);
-    expect(cart.quantityOf(1)).toBe(3);
-    cart.add({ ...pan, stock: 0 });
-    expect(cart.quantityOf(2)).toBe(0);
-    expect(cart.lines().length).toBe(1);
+  it('usa el precio, stock, subtotal y total que devuelve la API después de agregar', async () => {
+    await startCart();
+    const pending = cart.add(1, 2);
+    expect(cart.busy()).toBeTrue();
+    const add = http.expectOne({ url: '/api/cart/items', method: 'POST' });
+    expect(add.request.body).toEqual({ productId: 1, quantity: 2 });
+    add.flush({ items: [leche], itemCount: 2, total: 2380, currency: 'CLP' });
+    await pending;
+    expect(cart.lines()).toEqual([leche]);
+    expect(cart.count()).toBe(2);
+    expect(cart.total()).toBe(2380);
   });
 
-  it('quita la línea al dejar la cantidad en cero y mantiene el orden', () => {
-    cart.add(leche);
-    cart.add(pan);
-    cart.setQuantity(leche, 2);
-    expect(cart.lines().map(line => line.product.id)).toEqual([1, 2]);
-    cart.setQuantity(leche, 0);
-    expect(cart.lines().map(line => line.product.id)).toEqual([2]);
-    cart.remove(2);
+  it('reemplaza cantidades con PUT y quita la línea con DELETE', async () => {
+    await startCart([leche]);
+    const change = cart.setQuantity(1, 1);
+    const put = http.expectOne({ url: '/api/cart/items/1', method: 'PUT' });
+    expect(put.request.body).toEqual({ quantity: 1 });
+    put.flush({ items: [{ ...leche, quantity: 1, lineTotal: 1190 }], itemCount: 1, total: 1190, currency: 'CLP' });
+    await change;
+    const removing = cart.remove(1);
+    http.expectOne({ url: '/api/cart/items/1', method: 'DELETE' }).flush(empty);
+    await removing;
     expect(cart.count()).toBe(0);
   });
 
-  it('guarda el carrito en el navegador y lo recupera', () => {
-    cart.add(pan, 2);
-    const stored = JSON.parse(localStorage.getItem(CART_STORAGE_KEY)!);
-    expect(stored[0].quantity).toBe(2);
-    TestBed.resetTestingModule();
-    expect(TestBed.inject(CartService).quantityOf(2)).toBe(2);
-  });
+  it('consulta el estado actualizado tras un conflicto de stock sin repetir el POST', fakeAsync(() => {
+    void startCart([leche]);
+    flushMicrotasks();
+    void cart.add(1);
+    http.expectOne({ url: '/api/cart/items', method: 'POST' }).flush(
+      { code: 'INSUFFICIENT_STOCK', title: 'La cantidad seleccionada supera el stock disponible' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    flushMicrotasks();
+    http.expectOne({ url: '/api/cart', method: 'GET' }).flush({
+      items: [{ ...leche, availableStock: 0 }], itemCount: 2, total: 2380, currency: 'CLP',
+    });
+    flushMicrotasks();
+    expect(cart.lineFor(1)?.availableStock).toBe(0);
+    expect(cart.quantityOf(1)).toBe(2);
+    expect(cart.notice()?.kind).toBe('error');
+    http.expectNone('/api/cart/items');
+  }));
 
-  it('ignora datos guardados inválidos', () => {
-    localStorage.setItem(CART_STORAGE_KEY, '{malo');
-    TestBed.resetTestingModule();
-    expect(TestBed.inject(CartService).count()).toBe(0);
+  it('descarta la respuesta de un carrito si cambia la sesión mientras carga', async () => {
+    account.set(client);
+    TestBed.tick();
+    const first = http.expectOne('/api/cart');
+    account.set({ ...client, accessToken: 'client-b', account: { ...client.account, id: 'b' } });
+    TestBed.tick();
+    const second = http.expectOne('/api/cart');
+    expect(second.request.headers.get('Authorization')).toBe('Bearer client-b');
+    second.flush(empty);
+    first.flush({ items: [leche], itemCount: 2, total: 2380, currency: 'CLP' });
+    await Promise.resolve();
+    expect(cart.lines()).toEqual([]);
   });
 });

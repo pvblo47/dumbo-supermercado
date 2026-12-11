@@ -52,6 +52,7 @@ public sealed class CartController(
                 statusCode: StatusCodes.Status404NotFound, title: "Producto no encontrado",
                 extensions: new Dictionary<string, object?> { ["code"] = "PRODUCT_NOT_FOUND" }),
             AddCartItemOutcome.InsufficientStock => InsufficientStock(productId, result.AvailableStock),
+            AddCartItemOutcome.CartLocked => CartLocked(),
             _ => Unauthorized()
         };
     }
@@ -85,6 +86,7 @@ public sealed class CartController(
                 statusCode: StatusCodes.Status404NotFound, title: "El producto no está en tu carrito",
                 extensions: new Dictionary<string, object?> { ["code"] = "CART_ITEM_NOT_FOUND" }),
             SetCartItemQuantityOutcome.InsufficientStock => InsufficientStock(productId, result.AvailableStock),
+            SetCartItemQuantityOutcome.CartLocked => CartLocked(),
             _ => Unauthorized()
         };
     }
@@ -96,6 +98,7 @@ public sealed class CartController(
     [HttpDelete("items/{productId}")]
     [ProducesResponseType<CartSummary>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remove(int productId, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirstValue("sub"), out var clientId) ||
@@ -108,6 +111,7 @@ public sealed class CartController(
         {
             RemoveCartItemOutcome.Removed => Ok(result.Cart),
             RemoveCartItemOutcome.Invalid => ValidationFailure(result.Errors!),
+            RemoveCartItemOutcome.CartLocked => CartLocked(),
             _ => Unauthorized()
         };
     }
@@ -131,4 +135,8 @@ public sealed class CartController(
                 ["productId"] = productId,
                 ["availableStock"] = availableStock
             });
+
+    private ObjectResult CartLocked() => Problem(
+        statusCode: StatusCodes.Status409Conflict, title: "Tu carrito está bloqueado mientras tengas una compra en curso",
+        extensions: new Dictionary<string, object?> { ["code"] = "CART_LOCKED" });
 }

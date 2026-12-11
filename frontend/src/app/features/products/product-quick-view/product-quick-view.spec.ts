@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { Product } from '../../../core/api/product.model';
 import { ProductQuickView } from './product-quick-view';
@@ -24,7 +25,7 @@ describe('ProductQuickView', () => {
   beforeEach(() => {
     // Sin View Transitions el diálogo se abre y cierra de inmediato, que es lo que se prueba aquí.
     Object.defineProperty(doc, 'startViewTransition', { value: undefined, configurable: true });
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] });
     fixture = TestBed.createComponent(Host);
     service = TestBed.inject(QuickViewService);
     fixture.detectChanges();

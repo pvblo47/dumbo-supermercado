@@ -1,12 +1,12 @@
-import { Component, computed, DestroyRef, effect, inject, linkedSignal, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, linkedSignal, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, Router, RouterLink } from '@angular/router';
 import { describeError } from '../../../core/api/describe-error';
 import { Product } from '../../../core/api/product.model';
 import { ProductService } from '../../../core/api/product.service';
 import { categoryTone } from '../../../shared/category-style';
 import { Decor } from '../../../shared/decor/decor';
+import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { formatPrice } from '../../../shared/format-price';
 import { FallbackImageDirective } from '../../../shared/fallback-image.directive';
 import { RevealDirective } from '../../../shared/reveal.directive';
@@ -35,7 +35,7 @@ export interface ActiveFilterChip {
 
 @Component({
   selector: 'app-product-list',
-  imports: [RouterLink, Decor, RevealDirective, AddToCart, FavoriteButton, FallbackImageDirective],
+  imports: [RouterLink, Decor, DumboLoader, RevealDirective, AddToCart, FavoriteButton, FallbackImageDirective],
   templateUrl: './product-list.html',
   styleUrl: './product-list.scss',
 })
@@ -48,14 +48,17 @@ export class ProductList implements OnInit {
   private readonly catalogState = inject(CatalogStateService);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Categoría pedida en la URL (?categoria=), o null para ver todo el catálogo. */
-  readonly categoryParam = toSignal(
-    this.route.queryParamMap.pipe(map(params => params.get('categoria')?.trim() || null)),
-    { initialValue: null },
-  );
-  readonly filters = toSignal(this.route.queryParamMap.pipe(map(parseFilters)), { initialValue: EMPTY_FILTERS });
-  readonly products = signal<Product[]>([]);
-  readonly loading = signal(true);
+  readonly embeddedProducts = input<readonly Product[] | null>(null);
+  readonly embedded = computed(() => this.embeddedProducts() !== null);
+  private readonly routeParams = toSignal(this.route.queryParamMap, { initialValue: convertToParamMap({}) });
+  private readonly params = computed(() => this.embedded() ? convertToParamMap(this.catalogState.homeParams()) : this.routeParams());
+  private readonly fetchedProducts = signal<Product[]>([]);
+  private readonly fetching = signal(true);
+
+  readonly categoryParam = computed(() => this.params().get('categoria')?.trim() || null);
+  readonly filters = computed(() => parseFilters(this.params()));
+  readonly products = computed(() => this.embeddedProducts() ?? this.fetchedProducts());
+  readonly loading = computed(() => !this.embedded() && this.fetching());
   readonly errorMessage = signal<string | null>(null);
   readonly categoryProducts = computed(() => {
     const category = this.categoryParam();
@@ -117,27 +120,30 @@ export class ProductList implements OnInit {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearSearchTimer());
-    this.route.queryParams.pipe(takeUntilDestroyed()).subscribe(params => this.catalogState.remember(params));
     effect(() => {
       this.suggestions();
       this.activeSuggestion.set(-1);
     });
   }
 
-  ngOnInit() { this.load(); }
+  ngOnInit() {
+    if (this.embedded()) return;
+    this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => this.catalogState.remember(params));
+    this.load();
+  }
 
   load() {
-    this.loading.set(true);
+    this.fetching.set(true);
     this.errorMessage.set(null);
     this.productService.getProducts().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: products => {
-        this.products.set(products ?? []);
-        this.loading.set(false);
+        this.fetchedProducts.set(products ?? []);
+        this.fetching.set(false);
       },
       error: error => {
-        this.products.set([]);
+        this.fetchedProducts.set([]);
         this.errorMessage.set(describeError(error));
-        this.loading.set(false);
+        this.fetching.set(false);
       },
     });
   }
@@ -148,9 +154,17 @@ export class ProductList implements OnInit {
   toneIndex(product: Product) { return this.toneIndexes().get(normalizeText(product.category)) ?? 0; }
   toneBg(product: Product) { return categoryTone(this.toneIndex(product)).bg; }
 
+  chooseHomeCategory(category: string | null) {
+    this.catalogState.updateHome({ categoria: category });
+  }
+
   updateFilters(changes: Partial<CatalogFilters>) {
-    const next = { ...this.filters(), ...changes };
-    this.router.navigate([], { relativeTo: this.route, queryParams: filtersToParams(next), queryParamsHandling: 'merge', replaceUrl: true });
+    const queryParams = filtersToParams({ ...this.filters(), ...changes });
+    if (this.embedded()) {
+      this.catalogState.updateHome(queryParams);
+    } else {
+      this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
+    }
   }
 
   onSearch(value: string) {
@@ -193,6 +207,7 @@ export class ProductList implements OnInit {
 
   openSuggestion(product: Product) {
     this.suggestOpen.set(false);
+    if (this.embedded()) this.catalogState.remember(this.catalogState.homeParams());
     this.router.navigate(['/catalogo/producto', product.id]);
   }
 
@@ -227,6 +242,7 @@ export class ProductList implements OnInit {
   }
 
   openQuickView(product: Product, event: Event) {
+    if (this.embedded()) this.catalogState.remember(this.catalogState.homeParams());
     this.quickView.open(product, event.currentTarget as HTMLElement, this.toneIndex(product));
   }
 }

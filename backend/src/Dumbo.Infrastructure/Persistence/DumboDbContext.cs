@@ -10,6 +10,8 @@ public sealed class DumboDbContext(DbContextOptions<DumboDbContext> options) : D
     public DbSet<EmailOutboxItem> EmailOutbox => Set<EmailOutboxItem>();
     public DbSet<AccountAuditEntry> AccountAudit => Set<AccountAuditEntry>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

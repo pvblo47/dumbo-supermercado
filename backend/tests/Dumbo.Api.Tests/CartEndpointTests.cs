@@ -186,7 +186,7 @@ public sealed class CartEndpointTests
     internal sealed record Scenario(
         WebApplicationFactory<Program> Factory, User Customer, User OtherCustomer, User Worker, Product Product) : IAsyncDisposable
     {
-        public static async Task<Scenario> StartAsync()
+        public static async Task<Scenario> StartAsync(Action<IWebHostBuilder>? configure = null)
         {
             var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
@@ -197,6 +197,7 @@ public sealed class CartEndpointTests
                         ["ConnectionStrings:Dumbo"] = Environment.GetEnvironmentVariable("DUMBO_TEST_DATABASE"),
                         ["Email:WorkerEnabled"] = "false"
                     }));
+                configure?.Invoke(builder);
             });
 
             try

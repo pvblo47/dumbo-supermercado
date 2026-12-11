@@ -77,7 +77,7 @@ internal sealed class InMemoryOutbox : IEmailOutboxStore
     public List<EmailOutboxItem> Items { get; } = [];
 
     public Task<bool> HasPendingAsync(Guid userId, ActivationTokenType kind, CancellationToken cancellationToken) =>
-        Task.FromResult(Items.Any(i => i.UserId == userId && i.Kind == kind && i.Status == EmailOutboxStatus.Pending));
+        Task.FromResult(Items.Any(i => i.UserId == userId && i.Kind == (EmailOutboxKind)kind && i.Status == EmailOutboxStatus.Pending));
 
     public Task EnqueueAsync(EmailOutboxItem item, CancellationToken cancellationToken)
     {

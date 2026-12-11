@@ -1,8 +1,10 @@
 using Dumbo.Application.Abstractions;
+using Dumbo.Application.Carts;
 using Dumbo.Application.Email;
 using Dumbo.Application.Security;
 using Dumbo.Infrastructure.Email;
 using Dumbo.Infrastructure.Persistence;
+using Dumbo.Infrastructure.Payments;
 using Dumbo.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -37,6 +39,22 @@ public static class DependencyInjection
         services.AddScoped<IProductAdminStore, ProductAdminStore>();
         services.AddScoped<IProductBatchStore, ProductBatchStore>();
         
+        services.AddScoped<ICheckoutReservationStore, CheckoutReservationStore>();
+        services.AddScoped<WebpayOrderStart>();
+        services.AddScoped<WebpayOrderResults>();
+        services.AddHttpClient<WebpayClient>(client =>
+        {
+            client.BaseAddress = new Uri($"https://{WebpayClient.IntegrationHost}/");
+            client.Timeout = TimeSpan.FromSeconds(15);
+            var commerceCode = configuration["Webpay:CommerceCode"];
+            var apiKey = configuration["Webpay:ApiKey"];
+            if (!string.IsNullOrWhiteSpace(commerceCode) && !string.IsNullOrWhiteSpace(apiKey))
+            {
+                client.DefaultRequestHeaders.Add("Tbk-Api-Key-Id", commerceCode);
+                client.DefaultRequestHeaders.Add("Tbk-Api-Key-Secret", apiKey);
+            }
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();
 
         //Accounts
         services.AddSingleton<TimeProvider>(TimeProvider.System);

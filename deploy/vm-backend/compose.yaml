@@ -7,6 +7,12 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       Jwt__Key: ${JWT_KEY:?Define JWT_KEY en el .env de la VM (mínimo 32 caracteres, secreta)}
       ConnectionStrings__Dumbo: ${DB_CONNECTION_STRING:?Define la conexion a la VM de PostgreSQL}
+      Webpay__EnableStart: ${WEBPAY_ENABLE_START:-false}
+      Webpay__CommerceCode: ${WEBPAY_COMMERCE_CODE:-}
+      Webpay__ApiKey: ${WEBPAY_API_KEY:-}
+      Webpay__ReturnUrl: ${WEBPAY_RETURN_URL:-}
+      Resend__ApiKey: ${RESEND_API_KEY:-}
+      Resend__From: ${RESEND_FROM:-}
     ports:
       - "${BACKEND_BIND_ADDRESS:?Define la IP privada de la VM backend}:${API_PORT:-8080}:8080"
     volumes:

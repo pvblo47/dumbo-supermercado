@@ -25,7 +25,8 @@ public enum SetCartItemQuantityOutcome
     /// <summary>
     /// The user account is no longer active or its session version changed
     /// </summary>
-    SessionChanged
+    SessionChanged,
+    CartLocked
 }
 
 /// <summary>
@@ -49,7 +50,8 @@ public enum RemoveCartItemOutcome
     Removed,
 
     Invalid,
-    SessionChanged
+    SessionChanged,
+    CartLocked
 }
 
 /// <summary>

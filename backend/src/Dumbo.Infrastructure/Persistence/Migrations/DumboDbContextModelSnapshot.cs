@@ -178,6 +178,10 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("next_attempt_at");
 
+                    b.Property<Guid?>("PurchaseOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_id");
+
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("sent_at");
@@ -198,6 +202,9 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PurchaseOrderId")
+                        .IsUnique();
+
                     b.HasIndex("UserId");
 
                     b.HasIndex("Status", "NextAttemptAt")
@@ -205,7 +212,9 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
 
                     b.ToTable("email_outbox", null, t =>
                         {
-                            t.HasCheckConstraint("ck_email_outbox_kind", "kind IN (1, 2)");
+                            t.HasCheckConstraint("ck_email_outbox_kind", "kind IN (1, 2, 3)");
+
+                            t.HasCheckConstraint("ck_email_outbox_receipt_order", "(kind = 3) = (purchase_order_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_email_outbox_status", "status IN (1, 2, 3, 4)");
                         });
@@ -289,6 +298,142 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_products_stock", "stock >= 0");
 
                             t.HasCheckConstraint("ck_products_stock_min", "stock_min >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Dumbo.Domain.Entities.PurchaseOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AuthorizationCode")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("authorization_code");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<bool>("ConfirmationAttempted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("confirmation_attempted");
+
+                    b.Property<bool>("ConfirmationRequested")
+                        .HasColumnType("boolean")
+                        .HasColumnName("confirmation_requested");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("NextPaymentCheckAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_payment_check_at");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<DateTime?>("PaymentCheckLeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("payment_check_lease_until");
+
+                    b.Property<int>("PaymentState")
+                        .HasColumnType("integer")
+                        .HasColumnName("payment_state");
+
+                    b.Property<DateTime?>("PaymentUncertainSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("payment_uncertain_since");
+
+                    b.Property<DateTime?>("ReservationReleasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reservation_released_at");
+
+                    b.Property<DateTime>("ReservedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reserved_until");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(17)
+                        .HasColumnType("numeric(17,0)")
+                        .HasColumnName("total");
+
+                    b.Property<DateTime?>("WebpayStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("webpay_started_at");
+
+                    b.Property<string>("WebpayToken")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("webpay_token");
+
+                    b.Property<string>("WebpayUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("webpay_url");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextPaymentCheckAt")
+                        .HasFilter("next_payment_check_at IS NOT NULL");
+
+                    b.HasIndex("WebpayToken")
+                        .IsUnique();
+
+                    b.HasIndex("ClientId", "ReservedUntil");
+
+                    b.ToTable("purchase_orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_purchase_orders_reservation", "reserved_until > created_at");
+
+                            t.HasCheckConstraint("ck_purchase_orders_total", "total > 0 AND total = trunc(total)");
+                        });
+                });
+
+            modelBuilder.Entity("Dumbo.Domain.Entities.PurchaseOrderLine", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("sku");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("OrderId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("purchase_order_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_purchase_order_lines_quantity", "quantity > 0");
+
+                            t.HasCheckConstraint("ck_purchase_order_lines_unit_price", "unit_price >= 0");
                         });
                 });
 
@@ -415,12 +560,50 @@ namespace Dumbo.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Dumbo.Domain.Entities.EmailOutboxItem", b =>
                 {
+                    b.HasOne("Dumbo.Domain.Entities.PurchaseOrder", "PurchaseOrder")
+                        .WithMany()
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Dumbo.Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_email_outbox_user");
+
+                    b.Navigation("PurchaseOrder");
+                });
+
+            modelBuilder.Entity("Dumbo.Domain.Entities.PurchaseOrder", b =>
+                {
+                    b.HasOne("Dumbo.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Dumbo.Domain.Entities.PurchaseOrderLine", b =>
+                {
+                    b.HasOne("Dumbo.Domain.Entities.PurchaseOrder", "Order")
+                        .WithMany("Lines")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dumbo.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("Dumbo.Domain.Entities.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }
