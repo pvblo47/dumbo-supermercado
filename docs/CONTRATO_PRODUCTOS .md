@@ -1,8 +1,8 @@
-# Contrato de alta de productos
+# Contrato de alta de productos · RF-004
 
-Describe **rutas, campos y respuestas** del alta manual y de la subida de imágenes.
+Describe **rutas, campos y respuestas** del alta manual, la subida de imágenes y la carga masiva por CSV o Excel.
 
-- **Estado:** el alta manual y la subida de imágenes están implementadas y probadas.
+- **Estado:** el alta manual, la subida de imágenes y la carga masiva (plantilla, validación y confirmación) están implementadas y probadas.
 - **Requisitos del ERS:** RF-004, NF01 y NF02.
 
 ## 1. Convenciones generales
@@ -25,6 +25,9 @@ Describe **rutas, campos y respuestas** del alta manual y de la subida de imáge
 | `GET /api/products/options` | Listas cerradas del formulario (categorías y unidades) | **200** |
 | `POST /api/products/images` | Subir una o varias imágenes JPG o PNG | **200** · **400** `VALIDATION_ERROR` |
 | `POST /api/products` | Crear un producto | **201** producto · **400** `VALIDATION_ERROR` · **409** `SKU_ALREADY_REGISTERED` |
+| `GET /api/products/import/template` | Descargar la plantilla oficial (`?format=xlsx` o `csv`) | **200** archivo · **400** `INVALID_IMPORT_FORMAT` |
+| `POST /api/products/import/validate` | Validar un archivo completo sin guardar nada | **200** informe · **400** `INVALID_IMPORT_FILE` · **413** `IMPORT_FILE_TOO_LARGE` |
+| `POST /api/products/import` | Guardar el lote completo (solo si no hay errores) | **201** `{ imported }` · **422** informe de errores · **400** · **413** |
 
 `GET /api/products` (catálogo público) no cambia. No expone `stockMin`, descripción ni unidad de medida.
 
@@ -184,6 +187,113 @@ Conflicto de SKU (409). El mensaje es el literal del ERS:
 | **Abandono** | Si la persona deja el formulario después de subir la imagen, esta queda subida y puede reutilizarse. No hay que borrarla. |
 | **Éxito** | Con el **201**, volver al listado o limpiar el formulario y avisar que el producto se incorporó al catálogo. |
 
+## 7. Carga masiva (CSV y Excel)
+
+**Regla: todo o nada.** Si una sola fila tiene error, **no se guarda nada**. La API informa **todos** los errores a la vez, con número de fila y motivo, para corregir el archivo y volver a subirlo.
+
+El flujo tiene **dos pasos** y el archivo se envía en ambos (el front lo mantiene en memoria entre uno y otro):
+
+1. **Validar** (`POST /api/products/import/validate`). No guarda nada. Si hay errores, se muestra el informe y **no se pide confirmación**. Si está todo correcto, se muestra el modal NF01: «¿Está seguro que desea incorporar N productos al catálogo?».
+2. **Confirmar** (`POST /api/products/import`), con el mismo archivo. La API **vuelve a validar todo** antes de guardar, porque otra persona pudo crear un SKU entre un paso y otro, y guarda el lote completo en una sola transacción.
+
+### 7.1 Plantilla — `GET /api/products/import/template`
+
+`?format=xlsx` (por defecto) o `?format=csv`. Devuelve el archivo para descargar (`plantilla-productos.xlsx` o `plantilla-productos.csv`). Un formato distinto responde **400** `INVALID_IMPORT_FORMAT`. Se descarga con el token, así que el front usa `HttpClient` con `responseType: 'blob'` y no un enlace directo.
+
+El Excel trae dos hojas: **Productos** (solo los encabezados) e **Instrucciones** (la regla de cada columna). El CSV usa `;` como separador.
+
+| Columna | Obligatoria | Regla |
+|---|---|---|
+| `SKU` | Sí | Igual que en el alta manual. Único en el archivo y en el catálogo. |
+| `Nombre` | Sí | Máx. 200. |
+| `Descripcion` | No | Máx. 2000. |
+| `Categoria` | Sí | Una de las categorías de `GET /api/products/options`. |
+| `Presentacion` | No | Máx. 100. Si se omite, se usa la unidad de medida. |
+| `UnidadMedida` | Sí | Una de las unidades de `GET /api/products/options`. |
+| `Precio` | Sí | Pesos enteros, mayor a 0, **sin separador de miles ni decimales**. |
+| `StockInicial` | Sí | Entero ≥ 0. |
+| `StockMinimo` | Sí | Entero ≥ 0. |
+| `Imagen` | No | **Nombre** de una imagen ya subida (sección 4), por ejemplo `leche-entera.jpg`. |
+
+Reglas del archivo:
+
+- Los encabezados deben ser **exactamente** los de la plantilla y en ese orden (no importan mayúsculas ni tildes).
+- Máximo **5 MB** y **2000 productos** por archivo.
+- Formatos: `.xlsx` (se lee la primera hoja) y `.csv` (separador `;` o `,`, UTF-8 o ANSI).
+- Las filas completamente vacías se ignoran.
+- **Imagen:** no se incrustan fotos ni se aceptan enlaces externos. La columna lleva el nombre de una imagen que ya se subió con `POST /api/products/images`. Si no existe, esa fila tiene error.
+- **Número de fila:** es el que ve la persona en Excel. La fila 1 es el encabezado y el primer producto está en la fila 2.
+
+### 7.2 Validar — `POST /api/products/import/validate`
+
+**Solicitud:** `multipart/form-data`, campo **`file`** (un archivo `.xlsx` o `.csv`).
+
+Respuesta **200** con el archivo correcto:
+
+```json
+{
+  "valid": true,
+  "totalRows": 120,
+  "productCount": 120,
+  "totalErrors": 0,
+  "errors": []
+}
+```
+
+Respuesta **200** con errores (`valid: false`):
+
+```json
+{
+  "valid": false,
+  "totalRows": 4,
+  "productCount": 0,
+  "totalErrors": 3,
+  "errors": [
+    { "row": 3, "column": "Precio", "reason": "Precio no numérico", "message": "Fila 3: Precio no numérico" },
+    { "row": 4, "column": "SKU", "reason": "El SKU ya se encuentra registrado", "message": "Fila 4: El SKU ya se encuentra registrado" },
+    { "row": 5, "column": "SKU", "reason": "El SKU está repetido en el archivo (ya aparece en la fila 2)", "message": "Fila 5: El SKU está repetido en el archivo (ya aparece en la fila 2)" }
+  ]
+}
+```
+
+- `message` es el texto listo para mostrar, con el formato del ERS: «Fila 14: Precio no numérico».
+- `column` es el nombre de la columna de la plantilla, o `null` si el error afecta a toda la fila.
+- La lista trae como máximo **200** errores, ordenados por fila. `totalErrors` es el total real: si es mayor a 200, mostrar «y N errores más».
+- Un SKU que ya existe en el catálogo usa el mismo mensaje del alta manual: «El SKU ya se encuentra registrado».
+- Los textos de `reason` son los de la API; el front los muestra tal cual, sin armarlos.
+
+Errores del **archivo** (no de las filas). No hay informe, solo `code` y `title`:
+
+| Estado | `code` | Cuándo ocurre |
+|---|---|---|
+| **400** | `INVALID_IMPORT_FILE` | Archivo vacío, extensión distinta de `.xlsx`/`.csv`, encabezados que no coinciden con la plantilla, Excel dañado, CSV con comillas sin cerrar, solo encabezado o más de 2000 productos. El `title` explica el motivo. |
+| **413** | `IMPORT_FILE_TOO_LARGE` | Supera los 5 MB. |
+| **401** / **403** | — | Sin sesión, o rol `Client`. |
+
+### 7.3 Confirmar — `POST /api/products/import`
+
+Misma solicitud que la validación (`multipart/form-data`, campo **`file`**).
+
+| Estado | Cuándo ocurre | Qué hace Angular |
+|---|---|---|
+| **201** | Se guardó el lote completo. | Mostrar «Se incorporaron N productos al catálogo» y volver al listado. |
+| **422** | El archivo tiene errores. **No se guardó nada.** | Mostrar el informe y pedir corregir y volver a subir. |
+| **400** / **413** | Problema del archivo (igual que en 7.2). | Mostrar el `title`. |
+
+Respuesta **201**:
+
+```json
+{ "imported": 120 }
+```
+
+Respuesta **422**: mismo cuerpo que el informe de errores de 7.2 (`valid: false`, `totalRows`, `productCount: 0`, `totalErrors` y `errors`). Puede aparecer aunque la validación previa haya salido bien, si otra persona creó un SKU o borró una imagen entre un paso y otro.
+
+Si hay un corte de red o un timeout al confirmar, no reenviar automáticamente. Volver a validar el archivo: si los SKU ya existen, la validación lo informará y se evita duplicar el lote.
+
+## 8. Pendiente (aún no existe)
+
+- Edición y baja de productos.
+
 ## Backend · Datos e invariantes
 
 - Antes de publicar esta versión de la API, aplicar la migración `AgregarDescripcionYUnidadProducto` (columnas `description` y `unit_of_measure`). Los productos anteriores quedan con unidad `Unidad` y sin descripción.
@@ -191,6 +301,9 @@ Conflicto de SKU (409). El mensaje es el literal del ERS:
 - Las imágenes se guardan en disco en `ProductImages:Path` (en Docker, `/data/product-images`, que debe ser un volumen para que sobreviva a las actualizaciones). Se sirven con `X-Content-Type-Options: nosniff`.
 - El usuario de la API necesita `SELECT` e `INSERT` sobre `products` (y su secuencia).
 - El precio es entero en pesos, aunque la columna sea `numeric(12,2)`. La API rechaza decimales.
+- La carga masiva valida primero todo el archivo y guarda el lote con **un solo guardado** de EF Core, que PostgreSQL ejecuta como una única transacción: o entran todas las filas o ninguna. Si dos cargas chocan por un SKU, la restricción única revierte el lote y la API responde **422** con el detalle por fila.
+- El archivo no se guarda en el servidor: se lee en memoria y se descarta.
+- La API necesita `INSERT` sobre `products`, y solo `SELECT` para validar los SKU existentes.
 
 ## Pruebas de aceptación
 
@@ -205,11 +318,14 @@ Conflicto de SKU (409). El mensaje es el literal del ERS:
 | Subir un `.gif`, o un `.png` que no es imagen | `rejected` con `INVALID_IMAGE_NAME` o `INVALID_IMAGE_CONTENT`. |
 | Crear un producto con un `imageUrl` externo o no subido | **400** con el error en `errors.imageUrl`. |
 | Cliente o sesión ausente | **403** o **401**. Nada se crea. |
-
-## 7. Pendiente (aún no existe)
-
-- **Carga masiva por CSV y Excel**, con plantilla descargable, validación de todo el archivo (SKU repetido, errores por fila con su número) y guardado del lote completo solo si no hay ningún error. Se documentará en este mismo archivo cuando se implemente.
-- Edición y baja de productos.
+| Descargar la plantilla `.xlsx` y `.csv` | Ambas se abren en Excel con los 10 encabezados. Subir la plantilla vacía da **400** (no tiene productos). |
+| Archivo con 3 filas correctas | Validar da `valid: true`, `productCount: 3`. Confirmar da **201** `{ "imported": 3 }` y los 3 productos aparecen en el catálogo. |
+| Archivo con una fila mala entre 120 | Validar y confirmar dan el informe con la fila y el motivo. **No se guarda ninguna fila**, ni las 119 buenas. |
+| SKU repetido dentro del archivo | El error aparece en la fila posterior, con la fila donde apareció primero. |
+| SKU que ya existe en el catálogo | Mismo mensaje que el alta manual, con su número de fila. |
+| Columna `Imagen` con un nombre que no se subió | Error en esa fila. Subir la imagen y volver a validar lo corrige. |
+| Encabezados distintos a la plantilla | **400** `INVALID_IMPORT_FILE`. |
+| Archivo de más de 5 MB | **413** `IMPORT_FILE_TOO_LARGE`. |
 
 ## Referencias de trabajo
 
