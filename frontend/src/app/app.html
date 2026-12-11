@@ -5,7 +5,13 @@
       <span class="brand-sub">SUPERMERCADOS</span>
     </a>
     <div class="header-actions">
-    <a class="account-link" routerLink="/registro" routerLinkActive="active" ariaCurrentWhenActive="page">Crear cuenta</a>
+    @if (session.current()) {
+      <button type="button" class="account-link sign-out" (click)="session.signOut()">Cerrar sesión</button>
+    } @else if (session.restoring()) {
+      <span class="account-link" role="status"><app-dumbo-loader /><span class="sr-only">Comprobando sesión…</span></span>
+    } @else {
+      <a class="account-link" routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Iniciar sesión</a>
+    }
     <a class="cart-link fav-link" routerLink="/favoritos" routerLinkActive="active" ariaCurrentWhenActive="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-9.2-9.4C1.6 7.2 3.8 4 7.2 4c2 0 3.5 1.1 4.8 2.8C13.3 5.1 14.8 4 16.8 4c3.4 0 5.6 3.2 4.4 6.6C19.5 15.4 12 20 12 20Z" /></svg>
       <span class="cart-label">Favoritos</span>
@@ -17,23 +23,26 @@
     <a class="cart-link" routerLink="/carrito" routerLinkActive="active" ariaCurrentWhenActive="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.4L21 8H6.2" /><circle cx="10" cy="20" r="1.4" /><circle cx="17" cy="20" r="1.4" /></svg>
       <span class="cart-label">Carrito</span>
-      @for (count of cart.count() ? [cart.count()] : []; track count) {
-        <span class="cart-count" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
+      @if (cart.loading()) {
+        <app-dumbo-loader />
+        <span class="sr-only">, cargando</span>
+      } @else {
+        @for (count of cart.count() ? [cart.count()] : []; track count) {
+          <span class="cart-count" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
+        }
+        <span class="sr-only">, {{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}</span>
       }
-      <span class="sr-only">, {{ cart.count() }} {{ cart.count() === 1 ? 'producto' : 'productos' }}</span>
     </a>
     </div>
   </div>
-  <div class="nav-band">
-    <nav class="container" aria-label="Principal">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Inicio</a>
-      <a routerLink="/catalogo" routerLinkActive="active" ariaCurrentWhenActive="page">Catálogo</a>
-    </nav>
-  </div>
+  <app-store-navigation />
   <app-decor kind="wave" class="wave wave-top" />
 </header>
 <main>
-  <router-outlet />
+  @if (pageLoading()) {
+    <div class="page-loading"><app-dumbo-loader size="page" label="Cargando página…" /></div>
+  }
+  <div [hidden]="pageLoading()"><router-outlet /></div>
 </main>
 <footer class="footer">
   <app-decor kind="wave" class="wave wave-bottom" />
@@ -64,4 +73,15 @@
     </div>
   </div>
 </footer>
+@if (cart.notice(); as notice) {
+  <aside class="cart-notice" [class.cart-notice-error]="notice.kind === 'error'" aria-label="Aviso del carrito">
+    <p [attr.role]="notice.kind === 'error' ? 'alert' : 'status'">{{ notice.message }}</p>
+    @if (notice.kind === 'added') {
+      <a routerLink="/carrito" (click)="cart.dismissNotice()">Ver carrito</a>
+      <button type="button" (click)="cart.dismissNotice()">Seguir comprando</button>
+    } @else {
+      <button type="button" (click)="cart.dismissNotice()">Cerrar aviso</button>
+    }
+  </aside>
+}
 <app-product-quick-view />

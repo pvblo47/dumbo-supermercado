@@ -35,8 +35,11 @@ builder.Services.AddScoped<ListFailedEmailsUseCase>();
 builder.Services.AddScoped<RetryFailedEmailUseCase>();
 builder.Services.AddScoped<SetCartItemQuantityUseCase>();
 builder.Services.AddScoped<RemoveCartItemUseCase>();
+builder.Services.AddScoped<ReviewCheckoutUseCase>();
+builder.Services.AddScoped<ReserveCheckoutUseCase>();
 
 builder.Services.AddHostedService<EmailOutboxWorker>();
+builder.Services.AddHostedService<WebpayReconciliationWorker>();
 
 var app = builder.Build();
 

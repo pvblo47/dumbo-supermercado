@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, effect, ElementRef, HostListener, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { FallbackImageDirective } from '../../../shared/fallback-image.directive';
 import { AddToCart } from '../../cart/add-to-cart/add-to-cart';
 import { FavoriteButton } from '../../favorites/favorite-button/favorite-button';
@@ -13,7 +14,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
 /** Diálogo modal con el detalle de un producto ya cargado. Se monta una sola vez en la raíz de la app. */
 @Component({
   selector: 'app-product-quick-view',
-  imports: [RouterLink, AddToCart, FavoriteButton, FallbackImageDirective],
+  imports: [RouterLink, DumboLoader, AddToCart, FavoriteButton, FallbackImageDirective],
   templateUrl: './product-quick-view.html',
   styleUrl: './product-quick-view.scss',
 })

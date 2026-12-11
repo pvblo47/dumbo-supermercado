@@ -5,11 +5,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AccountAccessService } from '../../../core/auth/account-access.service';
 import { toApiProblem } from '../../../core/auth/api-problem';
 import { Decor } from '../../../shared/decor/decor';
+import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { LOGIN_PATH } from '../account-paths';
 
 @Component({
   selector: 'app-forgot-password-page',
-  imports: [ReactiveFormsModule, RouterLink, Decor],
+  imports: [ReactiveFormsModule, RouterLink, Decor, DumboLoader],
   templateUrl: './forgot-password-page.html',
   styleUrl: '../account-form.scss',
 })

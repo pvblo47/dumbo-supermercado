@@ -1,9 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FallbackImageDirective } from './fallback-image.directive';
 
-@Component({ imports: [FallbackImageDirective], template: '<div><img src="x" alt="Leche" appFallbackImage /></div>' })
-class Host {}
+@Component({ imports: [FallbackImageDirective], template: '<div><img [src]="source()" alt="Leche" appFallbackImage /></div>' })
+class Host { readonly source = signal('x'); }
 
 describe('FallbackImageDirective', () => {
   it('muestra "Sin imagen" cuando la foto falla y lo quita si luego carga', () => {
@@ -19,5 +19,27 @@ describe('FallbackImageDirective', () => {
     img.dispatchEvent(new Event('load'));
     expect(img.hidden).toBeFalse();
     expect(el.querySelector('.img-fallback')).toBeNull();
+  });
+
+  it('reinicia el estado de carga cuando cambian de foto después de un error', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const img = el.querySelector('img')!;
+    expect(img.classList.contains('photo-pending')).toBeTrue();
+    img.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(img.classList.contains('photo-pending')).toBeFalse();
+
+    fixture.componentInstance.source.set('otra-foto');
+    fixture.detectChanges();
+    expect(img.getAttribute('src')).toBe('otra-foto');
+    expect(img.hidden).toBeFalse();
+    expect(el.querySelector('.img-fallback')).toBeNull();
+    expect(img.classList.contains('photo-pending')).toBeTrue();
+
+    img.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(img.classList.contains('photo-pending')).toBeFalse();
   });
 });

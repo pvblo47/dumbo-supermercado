@@ -22,14 +22,14 @@ public sealed class ProductStockMinimumTests
     // Migration immediately prior to stock_min: the catalog table does not yet have the column.
     private const string PreviousMigration = "20261128204649_CrearCarrito";
 
-    private static WebApplicationFactory<Program> CreateFactory() =>
+    private static WebApplicationFactory<Program> CreateFactory(string? connectionString = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
             builder.ConfigureAppConfiguration((_, configuration) =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:Dumbo"] = Environment.GetEnvironmentVariable("DUMBO_TEST_DATABASE"),
+                    ["ConnectionStrings:Dumbo"] = connectionString ?? Environment.GetEnvironmentVariable("DUMBO_TEST_DATABASE"),
                     ["Email:WorkerEnabled"] = "false"
                 }));
         });
@@ -37,13 +37,34 @@ public sealed class ProductStockMinimumTests
     [PostgresFact]
     public async Task Existing_products_are_kept_and_get_a_minimum_of_zero()
     {
-        await using var factory = CreateFactory();
+        var schema = $"stock_min_{Guid.NewGuid():N}";
+        var connectionString = Environment.GetEnvironmentVariable("DUMBO_TEST_DATABASE")!;
+        var isolated = new NpgsqlConnectionStringBuilder(connectionString) { SearchPath = schema };
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var create = new NpgsqlCommand($"CREATE SCHEMA {schema}", connection);
+        await create.ExecuteNonQueryAsync();
+
+        try
+        {
+            await VerifyUpgradeAsync(isolated.ConnectionString);
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand($"DROP SCHEMA {schema} CASCADE", connection);
+            await drop.ExecuteNonQueryAsync();
+        }
+    }
+
+    private static async Task VerifyUpgradeAsync(string isolatedConnectionString)
+    {
+        await using var factory = CreateFactory(isolatedConnectionString);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<DumboDbContext>();
         var migrator = db.GetService<IMigrator>();
         var sku = $"MIN-{Guid.NewGuid():N}";
 
-        // 1. Roll back to the prior migration state where the column does not exist.
+        // 1. Prepare the schema used before the stock_min migration.
         await migrator.MigrateAsync(PreviousMigration);
 
         // 2. Insert a pre-existing product using the earlier schema (matching catalogo-demo.sql).

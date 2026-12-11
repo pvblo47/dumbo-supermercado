@@ -1,3 +1,5 @@
+@use './app/shared/dumbo-loader/dumbo-loader';
+
 :root {
   --forest: #0e3a28;
   --green: #17563b;
@@ -54,6 +56,11 @@ html.qv-open { overflow: hidden; }
 
 /* Reemplazo de una foto que no cargó (directiva appFallbackImage). */
 .img-fallback { display: grid; place-items: center; width: min(116px, 80%); aspect-ratio: 5 / 6; border-radius: 8px; background: var(--paper); color: var(--muted); font-size: 11px; }
+img[appFallbackImage][hidden] { display: none !important; }
+img.photo-pending { visibility: hidden; }
+.photo-frame { position: relative; }
+.photo-frame > .photo-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--green); pointer-events: none; }
+.loading-caption { display: flex; margin-bottom: 14px; color: var(--green); font-size: 14px; font-weight: 700; }
 
 /* Esqueletos de carga. */
 .sk { position: relative; display: block; overflow: hidden; border-radius: 6px; background: #edf0e5; }

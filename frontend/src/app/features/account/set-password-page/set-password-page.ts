@@ -6,6 +6,7 @@ import { AccountAccessService, PasswordTokenKind } from '../../../core/auth/acco
 import { toApiProblem } from '../../../core/auth/api-problem';
 import { passwordsMatch, strongPassword, WEAK_PASSWORD_MESSAGE } from '../../../core/auth/password-rules';
 import { Decor } from '../../../shared/decor/decor';
+import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { FORGOT_PASSWORD_PATH, LOGIN_PATH } from '../account-paths';
 import { PasswordField } from '../password-field/password-field';
 
@@ -30,7 +31,7 @@ const COPY: Record<PasswordTokenKind, { kicker: string; title: string; intro: st
 
 @Component({
   selector: 'app-set-password-page',
-  imports: [ReactiveFormsModule, RouterLink, Decor, PasswordField],
+  imports: [ReactiveFormsModule, RouterLink, Decor, PasswordField, DumboLoader],
   templateUrl: './set-password-page.html',
   styleUrl: '../account-form.scss',
 })

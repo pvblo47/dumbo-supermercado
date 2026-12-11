@@ -17,7 +17,7 @@ public sealed record ClientQuery(string? Search, UserStatus? Status, int Page, i
 /// </summary>
 public sealed record ClientQueryResult(IReadOnlyList<User> Items, int Total);
 
-public enum AccountSaveOutcome { Saved, EmailTaken, ChangedConcurrently }
+public enum AccountSaveOutcome { Saved, EmailTaken, ChangedConcurrently, PurchaseInProgress }
 
 /// <summary>
 /// Persistence abstraction for staff client administration (RF-007), scoped strictly to non-deleted <see cref="UserRole.Client"/> accounts.

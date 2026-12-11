@@ -2,11 +2,13 @@
 .heading { position: relative; isolation: isolate; overflow: hidden; margin-bottom: 22px; padding: 28px; border-radius: var(--radius-lg); background: var(--mint); }
 .heading-blob { position: absolute; z-index: -1; top: -70px; right: -50px; width: 240px; height: 240px; color: var(--sage); opacity: .4; }
 .heading-blob.two { top: auto; right: auto; bottom: -110px; left: 42%; width: 200px; height: 200px; color: var(--lime); opacity: .45; }
-h1 { font-size: 28px; letter-spacing: -.8px; line-height: 1.2; margin: 10px 0 4px; color: var(--ink); }
+.heading :is(h1, h2) { font-size: 28px; letter-spacing: -.8px; line-height: 1.2; margin: 10px 0 4px; color: var(--ink); }
+.heading h2 { width: fit-content; }
 .count { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
 .chips { display: flex; gap: 8px; margin: 0 -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--mint-deep); border-radius: 999px; background: white; font-size: 13px; color: var(--ink); text-decoration: none; white-space: nowrap; transition: border-color 200ms ease, background 200ms ease, transform 120ms ease; }
+button.chip { font-family: inherit; cursor: pointer; }
 .chip:hover { border-color: var(--green); background: var(--cream); }
 .chip:active { transform: scale(.97); }
 .chip.active { background: var(--green); border-color: var(--green); color: white; }
@@ -60,6 +62,8 @@ h1 { font-size: 28px; letter-spacing: -.8px; line-height: 1.2; margin: 10px 0 4p
 .card { position: relative; border: 1px solid var(--line); border-radius: var(--radius-card); background: white; min-width: 0; }
 .card:not(.skeleton) { transition: opacity 500ms var(--ease-out), translate 500ms var(--ease-out), box-shadow 200ms ease, border-color 200ms ease, transform 200ms ease; transition-delay: calc(min(var(--i, 0), 7) * 60ms), calc(min(var(--i, 0), 7) * 60ms), 0s, 0s, 0s; }
 .card:not(.skeleton):hover { transform: translateY(-3px); box-shadow: var(--shadow-soft); border-color: var(--sage); }
+.card.appended { animation: appended-in 160ms var(--ease-out); }
+@keyframes appended-in { from { opacity: .65; } }
 .content-in, .message { animation: fade-in 250ms ease both; }
 @keyframes fade-in { from { opacity: 0; } }
 .media { display: flex; align-items: center; justify-content: center; height: 176px; padding: 13px; }
@@ -68,7 +72,7 @@ h1 { font-size: 28px; letter-spacing: -.8px; line-height: 1.2; margin: 10px 0 4p
 .is-out .media img { filter: grayscale(1); opacity: .55; }
 .no-image { display: flex; align-items: center; justify-content: center; width: 116px; height: 140px; border-radius: 8px; background: var(--paper); color: var(--muted); font-size: 11px; }
 .copy { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 13px 14px; }
-.copy h2 { font-size: 14px; line-height: 1.35; margin: 8px 0 2px; color: var(--ink); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.copy :is(h2, h3) { font-size: 14px; line-height: 1.35; margin: 8px 0 2px; color: var(--ink); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .presentation { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .price { font-size: 24px; letter-spacing: -.7px; line-height: 1.2; font-weight: 700; color: var(--forest); }
 .availability { display: flex; align-items: center; gap: 4px; min-height: 20px; font-size: 12px; color: var(--green); margin-top: 10px; }
@@ -93,7 +97,7 @@ h1 { font-size: 28px; letter-spacing: -.8px; line-height: 1.2; margin: 10px 0 4p
 .sk.price { height: 25px; width: 60%; margin: 4px 0 12px; }
 .sk.tag { height: 11px; width: 40%; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) {
-  .content-in, .message { animation: none; }
+  .content-in, .message, .card.appended { animation: none; }
   .card:not(.skeleton), .media img, .chip, .thumb, .track, .search input { transition: none; }
   .card:not(.skeleton):hover, .card:hover .media img, .chip:active { transform: none; }
 }

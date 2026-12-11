@@ -10,6 +10,9 @@
         Aún no guardas productos
       }
     </p>
+    @if (refreshing() && favorites.count()) {
+      <app-dumbo-loader label="Actualizando disponibilidad…" />
+    }
   </div>
 
   @if (favorites.items().length) {
@@ -19,9 +22,10 @@
           <button type="button" class="remove" (click)="favorites.remove(product.id)" [attr.aria-label]="'Quitar ' + product.name + ' de favoritos'" title="Quitar de favoritos">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
           </button>
-          <a class="media" [routerLink]="['/catalogo/producto', product.id]" tabindex="-1" aria-hidden="true">
+          <a class="media photo-frame" [routerLink]="['/catalogo/producto', product.id]" tabindex="-1" aria-hidden="true">
             @if (product.imageUrl) {
-              <img [src]="product.imageUrl" alt="" loading="lazy" appFallbackImage />
+              <img #photo="appFallbackImage" [src]="product.imageUrl" alt="" loading="lazy" appFallbackImage />
+              @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" /> }
             } @else {
               <span class="no-image">Sin imagen</span>
             }

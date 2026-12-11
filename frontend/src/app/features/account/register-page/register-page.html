@@ -16,14 +16,34 @@
       <div class="done" role="status">
         <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg></span>
         <h2>¡Listo, {{ account.firstName }}!</h2>
-        <p>Tu cuenta quedó creada con el correo <strong>{{ account.email }}</strong>. Ya puedes iniciar sesión con tu contraseña.</p>
+        <p>
+          Tu cuenta quedó creada con el correo <strong>{{ account.email }}</strong>.
+          @if (signedIn()) { Ya iniciaste sesión. } @else { Puedes iniciar sesión con tu contraseña. }
+        </p>
         <div class="actions">
-          <a class="button primary" [routerLink]="loginPath">Iniciar sesión</a>
-          <a class="button ghost" routerLink="/catalogo">Ver productos</a>
+          @if (signedIn()) {
+            <a class="button primary" routerLink="/catalogo">Ver productos</a>
+          } @else {
+            <a class="button primary" [routerLink]="loginPath">Iniciar sesión</a>
+            <a class="button ghost" routerLink="/catalogo">Ver productos</a>
+          }
         </div>
       </div>
+    } @else if (draft(); as data) {
+      <h2 #reviewTitle tabindex="-1">Revisa tus datos</h2>
+      <p class="lead">Comprueba esta información antes de crear tu cuenta.</p>
+      <dl class="review-data">
+        <div><dt>Nombres</dt><dd>{{ data.firstName }}</dd></div>
+        <div><dt>Apellidos</dt><dd>{{ data.lastName }}</dd></div>
+        <div><dt>Correo electrónico</dt><dd>{{ data.email }}</dd></div>
+        <div><dt>Teléfono</dt><dd>{{ data.phone }}</dd></div>
+      </dl>
+      <div class="actions">
+        <button type="button" class="button primary" (click)="confirmData()">Confirmar datos</button>
+        <button type="button" class="button ghost" (click)="editData()">Volver a editar</button>
+      </div>
     } @else {
-      <h2>Tus datos</h2>
+      <h2 #formTitle tabindex="-1">Tus datos</h2>
       <p class="lead">Todos los campos son obligatorios.</p>
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (problem(); as p) {
@@ -64,11 +84,20 @@
           <app-password-field label="Repite la contraseña" [control]="form.controls.confirm" [showRules]="false" [invalid]="!!error('confirm')" errorId="confirm-error" />
           @if (error('confirm'); as message) { <p id="confirm-error" class="error">{{ message }}</p> }
         </div>
-        <button type="submit" class="submit" [disabled]="sending()">
-          @if (sending()) { <span class="spinner" aria-hidden="true"></span> Creando cuenta... } @else { Crear cuenta }
-        </button>
+        <button type="submit" class="submit">Revisar datos</button>
       </form>
       <p class="alt">¿Ya tienes cuenta? <a [routerLink]="loginPath">Inicia sesión</a></p>
     }
   </div>
 </section>
+<dialog #confirmation class="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-text"
+  (cancel)="cancelConfirmation($event)">
+  <h2 id="confirm-title">¿Confirmas la creación de tu cuenta?</h2>
+  <p id="confirm-text">Tu cuenta quedará registrada con el correo <strong>{{ draft()?.email }}</strong>.</p>
+  <div class="actions">
+    <button type="button" class="button ghost" (click)="cancelConfirmation()" [disabled]="sending()" autofocus>Cancelar</button>
+    <button type="button" class="button primary" (click)="createAccount()" [disabled]="sending()">
+      @if (sending()) { <app-dumbo-loader /> Creando cuenta... } @else { Sí, crear cuenta }
+    </button>
+  </div>
+</dialog>

@@ -1,4 +1,4 @@
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { ProductList } from './product-list';
 import { Product } from '../../../core/api/product.model';
 import { QuickViewService } from '../product-quick-view/quick-view.service';
 import { CatalogStateService } from '../catalog-state.service';
+import { SessionService } from '../../../core/auth/session.service';
 
 describe('ProductList: estados del catálogo', () => {
   let fixture: ComponentFixture<ProductList>;
@@ -291,10 +292,12 @@ describe('ProductList: estados del catálogo', () => {
       more()!.click();
       fixture.detectChanges();
       expect(cards()).toBe(24);
+      expect(fixture.nativeElement.querySelectorAll('.card.appended.is-visible').length).toBe(12);
       expect(more()!.textContent).toContain('Cargar 6 más');
       more()!.click();
       fixture.detectChanges();
       expect(cards()).toBe(30);
+      expect(text()).toContain('Mostrando 30 de 30');
       expect(more()).toBeNull();
     });
 
@@ -321,17 +324,38 @@ describe('ProductList: estados del catálogo', () => {
       expect(chips().length).toBe(2);
     });
 
-    it('cada tarjeta permite agregar al carrito sin abrir la vista rápida', () => {
+    it('permite que un cliente agregue al carrito sin abrir la vista rápida', fakeAsync(() => {
+      const session = TestBed.inject(SessionService);
+      session.login('cliente@example.test', 'Dumbo2026x').subscribe();
+      http.expectOne('/api/auth/login').flush({
+        accessToken: 'token-cliente', tokenType: 'Bearer',
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        account: { id: '1', email: 'cliente@example.test', firstName: 'Cliente', lastName: 'Demo', phone: '', role: 'Client', status: 'Active' },
+      });
+
       http.expectOne('/api/products').flush(products);
       fixture.detectChanges();
+      TestBed.tick();
+      http.expectOne({ url: '/api/cart', method: 'GET' }).flush({ items: [], itemCount: 0, total: 0, currency: 'CLP' });
+      flushMicrotasks();
+      fixture.detectChanges();
+
       const open = spyOn(TestBed.inject(QuickViewService), 'open');
-      const add = fixture.nativeElement.querySelector('li.card .add') as HTMLButtonElement;
-      add.click();
+      (fixture.nativeElement.querySelector('li.card button.add') as HTMLButtonElement).click();
+      const request = http.expectOne({ url: '/api/cart/items', method: 'POST' });
+      expect(request.request.body).toEqual({ productId: 1, quantity: 1 });
+      request.flush({
+        items: [{ productId: 1, sku: 'LAC-001', name: 'Leche entera', presentation: 'Caja 1 litro',
+          unitPrice: 1190, availableStock: 24, imageUrl: null, quantity: 1, lineTotal: 1190 }],
+        itemCount: 1, total: 1190, currency: 'CLP',
+      });
+      flushMicrotasks();
       fixture.detectChanges();
       expect(open).not.toHaveBeenCalled();
       expect(fixture.nativeElement.querySelector('li.card .qty').textContent).toContain('1');
       expect((fixture.nativeElement.querySelectorAll('li.card .add')[0] as HTMLButtonElement).disabled).toBeTrue();
-    });
+      session.signOut();
+    }));
 
     describe('sugerencias de búsqueda', () => {
       const input = () => fixture.nativeElement.querySelector('.search input') as HTMLInputElement;

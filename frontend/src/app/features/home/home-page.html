@@ -1,5 +1,6 @@
 @switch (state()) {
   @case ('loading') {
+    <app-dumbo-loader class="loading-caption" size="inline" label="Cargando productos…" />
     <section class="hero" aria-busy="true" aria-label="Cargando destacados">
       <div class="slides"><div class="slide-grid theme-economicos skeleton-hero" aria-hidden="true">
         <div class="copy">
@@ -62,18 +63,19 @@
               @if (slide.ctaPath) {
                 <a class="cta" [routerLink]="slide.ctaPath" [queryParams]="slide.ctaQuery">{{ slide.ctaLabel }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
               } @else {
-                <button type="button" class="cta" (click)="scrollToEconomicos()">{{ slide.ctaLabel }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button>
+                <button type="button" class="cta" (click)="scrollToSection('economicos')">{{ slide.ctaLabel }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></button>
               }
-              <a class="link" routerLink="/catalogo">Explorar todos los productos</a>
+              <a class="link" href="#productos" (click)="scrollToSection('productos', $event)">Explorar todos los productos</a>
             </div>
           </div>
           @if (slide.products.length) {
             <ul class="panel" role="list">
               @for (product of slide.products; track product.id) {
                 <li class="hero-card">
-                  <div class="hero-media">
+                  <div class="hero-media photo-frame">
                     @if (product.imageUrl) {
-                      <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
+                      <img #photo="appFallbackImage" [src]="product.imageUrl" [alt]="product.name" loading="lazy" appFallbackImage />
+                      @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" /> }
                     } @else {
                       <span class="no-image">Sin imagen</span>
                     }
@@ -130,16 +132,17 @@
         <div class="section-head">
           <div>
             <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />PARA EMPEZAR TU LISTA</span>
-            <h2 id="economicos-title">Los más <span class="hl">económicos<app-decor kind="underline" class="underline" /></span></h2>
+            <h2 id="economicos-title" tabindex="-1">Los más <span class="hl">económicos<app-decor kind="underline" class="underline" /></span></h2>
           </div>
           <a class="see-all" routerLink="/catalogo">Ver catálogo<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
         </div>
         <ul class="economicos-grid" role="list">
           @for (product of economicos(); track product.id; let i = $index) {
             <li class="eco-card" data-qv-card appReveal [style.--i]="i">
-              <div class="eco-media">
+              <div class="eco-media photo-frame">
                 @if (product.imageUrl) {
-                  <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
+                  <img #photo="appFallbackImage" [src]="product.imageUrl" [alt]="product.name" loading="lazy" appFallbackImage />
+                  @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" /> }
                 } @else {
                   <span class="no-image">Sin imagen</span>
                 }
@@ -157,5 +160,6 @@
         <p class="note">Selección según el precio de la presentación completa.</p>
       </section>
     }
+    <app-product-list id="productos" class="home-catalog" [embeddedProducts]="products()" />
   }
 }

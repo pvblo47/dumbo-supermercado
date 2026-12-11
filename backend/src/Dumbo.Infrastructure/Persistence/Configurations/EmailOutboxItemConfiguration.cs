@@ -16,7 +16,8 @@ public sealed class EmailOutboxItemConfiguration : IEntityTypeConfiguration<Emai
     {
         builder.ToTable("email_outbox", t =>
         {
-            t.HasCheckConstraint("ck_email_outbox_kind", "kind IN (1, 2)");
+            t.HasCheckConstraint("ck_email_outbox_kind", "kind IN (1, 2, 3)");
+            t.HasCheckConstraint("ck_email_outbox_receipt_order", "(kind = 3) = (purchase_order_id IS NOT NULL)");
             t.HasCheckConstraint("ck_email_outbox_status", "status IN (1, 2, 3, 4)");
         });
 
@@ -29,6 +30,9 @@ public sealed class EmailOutboxItemConfiguration : IEntityTypeConfiguration<Emai
 
         // Supports background polling for pending items whose next attempt time is due.
         builder.HasIndex(x => new { x.Status, x.NextAttemptAt }).HasDatabaseName("ix_email_outbox_status_next_attempt");
+        builder.HasIndex(x => x.PurchaseOrderId).IsUnique();
+        builder.HasOne(x => x.PurchaseOrder).WithMany().HasForeignKey(x => x.PurchaseOrderId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne<User>()
             .WithMany()
