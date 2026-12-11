@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Dumbo.Infrastructure.Media;
 
 namespace Dumbo.Infrastructure;
 
@@ -31,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IDatabaseReadinessChecker, DatabaseReadinessChecker>();
         services.AddScoped<IProductCatalog, ProductCatalog>();
         services.AddScoped<ICartStore, CartStore>();
+        services.AddScoped<IProductCatalog, ProductCatalog>();
+        services.AddScoped<IProductAdminStore, ProductAdminStore>();
 
         //Accounts
         services.AddSingleton<TimeProvider>(TimeProvider.System);
@@ -74,6 +77,14 @@ public static class DependencyInjection
             throw new InvalidOperationException(
                 "Falta la configuración 'Resend:ApiKey' (variable de entorno Resend__ApiKey) para enviar correos.");
         });
+
+        // Product images: directory on disk. In Docker, a volume is mounted and
+        // ProductImages__Path is configured; in development, a folder beside the binaries is used.
+        // Resolved lazily so tests can substitute a temporary directory
+        services.AddSingleton(provider => new ProductImageSettings(
+            provider.GetRequiredService<IConfiguration>()["ProductImages:Path"]
+            ?? Path.Combine(AppContext.BaseDirectory, "product-images")));
+        services.AddSingleton<IProductImageStore, FileSystemProductImageStore>();
 
         return services;
     }

@@ -5,6 +5,9 @@ using Dumbo.Application.Carts;
 using Dumbo.Infrastructure;
 using Dumbo.Application.Clients;
 using Dumbo.Application.EmailOutbox;
+using Dumbo.Application.Products;
+using Dumbo.Infrastructure.Media;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +38,8 @@ builder.Services.AddScoped<ListFailedEmailsUseCase>();
 builder.Services.AddScoped<RetryFailedEmailUseCase>();
 builder.Services.AddScoped<SetCartItemQuantityUseCase>();
 builder.Services.AddScoped<RemoveCartItemUseCase>();
+builder.Services.AddScoped<CreateProductUseCase>();
+builder.Services.AddScoped<UploadProductImagesUseCase>();
 
 builder.Services.AddHostedService<EmailOutboxWorker>();
 
@@ -42,6 +47,22 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+// Staff-uploaded product images. They are public (displayed in the catalog) and served
+// under /api/ so traffic passes through the existing nginx proxy without extra configuration.
+var imageSettings = app.Services.GetRequiredService<ProductImageSettings>();
+Directory.CreateDirectory(imageSettings.RootPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(Path.GetFullPath(imageSettings.RootPath)),
+    RequestPath = "/api/media/products",
+    OnPrepareResponse = context =>
+    {
+        // File names are never overwritten, so a URLs content is immutable and safe to cache.
+        context.Context.Response.Headers["Cache-Control"] = "public,max-age=86400";
+        context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    }
+});
 
 // Order matters: authenticate caller identity first, then enforce authorization rules.
 app.UseAuthentication();
