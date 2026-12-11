@@ -19,8 +19,8 @@ namespace Dumbo.Api.Tests;
 public sealed class ProductDescriptionAndUnitMigrationTests
 {
     // Last migration prior to description and unit columns: the table does not yet have them
-    private const string PreviousMigration = "20261205052255_AgregarStockMinimo";
-
+    private const string PreviousMigration = "20261207054416_CompletarFlujoWebpay";
+    
     [PostgresFact]
     public async Task Existing_products_are_kept_with_unit_Unidad_and_no_description()
     {
