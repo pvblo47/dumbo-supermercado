@@ -35,6 +35,43 @@ public sealed class ProductsController(IProductCatalog catalog) : ControllerBase
     public ActionResult<ProductFormOptions> Options() =>
         new ProductFormOptions(ProductOptions.Categories, ProductOptions.Units);
 
+    
+    /// <summary>
+    /// Confirms a bulk import: re-validates the entire file and persists the full batch in a
+    /// single transaction. If any error occurs, nothing is saved and it returns 422 with the same
+    /// validation report. File-level issues return 400/413.
+    /// </summary>
+    [HttpPost("import")]
+    [Authorize(Roles = StaffRoles)]
+    [RequestSizeLimit(MaxImportRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxImportRequestBytes)]
+    [ProducesResponseType<ProductImportResultResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProductImportValidationResponse>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge)]
+    public async Task<IActionResult> ImportProducts(
+        [FromForm] IFormFile file,
+        [FromServices] ImportProductsUseCase useCase,
+        CancellationToken cancellationToken)
+    {
+        var rejected = CheckImportFile(file, out var format);
+        if (rejected is not null)
+            return rejected;
+
+        await using var stream = file.OpenReadStream();
+        var result = await useCase.ExecuteAsync(stream, format, cancellationToken);
+
+        return result.Outcome switch
+        {
+            ProductImportOutcome.Imported =>
+                StatusCode(StatusCodes.Status201Created, new ProductImportResultResponse(result.ImportedCount)),
+            ProductImportOutcome.InvalidFile =>
+                ImportProblem(StatusCodes.Status400BadRequest, result.FileError!, "INVALID_IMPORT_FILE"),
+            _ => UnprocessableEntity(ProductImportValidationResponse.From(result.Report!))
+        };
+    }
+
+
     /// <summary>
     /// Creates a new product manually for authorized staff roles
     /// </summary>
@@ -120,11 +157,6 @@ public sealed class ProductsController(IProductCatalog catalog) : ControllerBase
             ProductImportTemplate.TemplateFileName(selected));
     }
 
-    /// <summary>
-    /// Validates an entire RF-004 bulk-import file without persisting any products. Returns <c>200 OK</c>
-    /// with a validation report (<c>valid</c> flag, row/product counts, and row-level errors), or
-    /// <c>400</c>/<c>413</c> problem details for invalid file format, size, or structure.
-    /// </summary>
     [HttpPost("import/validate")]
     [Authorize(Roles = StaffRoles)]
     [RequestSizeLimit(MaxImportRequestBytes)]
@@ -137,14 +169,9 @@ public sealed class ProductsController(IProductCatalog catalog) : ControllerBase
         [FromServices] ValidateProductImportUseCase useCase,
         CancellationToken cancellationToken)
     {
-        if (file.Length == 0)
-            return ImportProblem(StatusCodes.Status400BadRequest, "El archivo está vacío", "INVALID_IMPORT_FILE");
-        if (file.Length > ProductImportTemplate.MaxFileBytes)
-            return ImportProblem(StatusCodes.Status413PayloadTooLarge,
-                "El archivo supera el máximo de 5 MB", "IMPORT_FILE_TOO_LARGE");
-        if (!ProductImportTemplate.TryGetFormat(file.FileName, out var format))
-            return ImportProblem(StatusCodes.Status400BadRequest,
-                "El archivo debe ser .xlsx o .csv", "INVALID_IMPORT_FILE");
+        var rejected = CheckImportFile(file, out var format);
+        if (rejected is not null)
+            return rejected;
 
         await using var stream = file.OpenReadStream();
         var report = await useCase.ExecuteAsync(stream, format, cancellationToken);
@@ -152,9 +179,7 @@ public sealed class ProductsController(IProductCatalog catalog) : ControllerBase
         if (report.Outcome == ImportValidationOutcome.InvalidFile)
             return ImportProblem(StatusCodes.Status400BadRequest, report.FileError!, "INVALID_IMPORT_FILE");
 
-        return Ok(new ProductImportValidationResponse(
-            report.Outcome == ImportValidationOutcome.Valid, report.TotalRows,
-            report.Products.Count, report.TotalErrors, report.Errors));
+        return Ok(ProductImportValidationResponse.From(report));
     }
 
     // Builds a standardized RFC 7807 / ProblemDetails response with a machine-readable error code.
@@ -170,5 +195,21 @@ public sealed class ProductsController(IProductCatalog catalog) : ControllerBase
         var problem = new ValidationProblemDetails(errors) { Status = status, Title = title };
         problem.Extensions["code"] = code;
         return new ObjectResult(problem) { StatusCode = status };
+    }
+
+    // Comprobaciones del archivo antes de leerlo, compartidas por validar y confirmar
+    private IActionResult? CheckImportFile(IFormFile file, out ImportFileFormat format)
+    {
+        format = default;
+        if (file.Length == 0)
+            return ImportProblem(StatusCodes.Status400BadRequest, "El archivo está vacío", "INVALID_IMPORT_FILE");
+        if (file.Length > ProductImportTemplate.MaxFileBytes)
+            return ImportProblem(StatusCodes.Status413PayloadTooLarge,
+                "El archivo supera el máximo de 5 MB", "IMPORT_FILE_TOO_LARGE");
+        if (!ProductImportTemplate.TryGetFormat(file.FileName, out format))
+            return ImportProblem(StatusCodes.Status400BadRequest,
+                "El archivo debe ser .xlsx o .csv", "INVALID_IMPORT_FILE");
+
+        return null;
     }
 }

@@ -42,6 +42,7 @@ builder.Services.AddScoped<RemoveCartItemUseCase>();
 builder.Services.AddScoped<CreateProductUseCase>();
 builder.Services.AddScoped<UploadProductImagesUseCase>();
 builder.Services.AddScoped<ValidateProductImportUseCase>();
+builder.Services.AddScoped<ImportProductsUseCase>();
 
 builder.Services.AddHostedService<EmailOutboxWorker>();
 
