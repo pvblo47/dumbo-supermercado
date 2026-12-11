@@ -3,6 +3,7 @@ using Dumbo.Application.Abstractions;
 using Dumbo.Application.Products;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Dumbo.Application.Products.Import;
 
 namespace Dumbo.Api.Controllers;
 
@@ -16,6 +17,9 @@ public sealed class ProductsController(IProductCatalog catalog) : ControllerBase
 
     // Up to 10 images at 2 MB each, plus multipart form-data overhead.
     private const long MaxUploadRequestBytes = 22L * 1024 * 1024;
+
+    // Allows a 5 MB import file plus multipart/form-data framing overhead.
+    private const long MaxImportRequestBytes = 6L * 1024 * 1024;
 
     /// <summary>Public catalog listing. Does not expose internal fields such as minimum stock.</summary>
     [HttpGet]
@@ -96,6 +100,68 @@ public sealed class ProductsController(IProductCatalog catalog) : ControllerBase
 
         return Ok(await useCase.ExecuteAsync(items, cancellationToken));
     }
+
+    
+    /// <summary>
+    /// Downloads the official bulk-import template (<c>.xlsx</c> by default, or <c>.csv</c> when
+    /// <c>?format=csv</c> is specified).
+    /// </summary>
+    [HttpGet("import/template")]
+    [Authorize(Roles = StaffRoles)]
+    public IActionResult DownloadImportTemplate(
+        [FromQuery] string? format, [FromServices] IProductTemplateWriter writer)
+    {
+        var selected = ImportFileFormat.Xlsx;
+        if (!string.IsNullOrWhiteSpace(format) && !ProductImportTemplate.TryParseFormat(format, out selected))
+            return ImportProblem(StatusCodes.Status400BadRequest, "El formato debe ser xlsx o csv", "INVALID_IMPORT_FORMAT");
+
+        return File(
+            writer.Write(selected), ProductImportTemplate.ContentType(selected),
+            ProductImportTemplate.TemplateFileName(selected));
+    }
+
+    /// <summary>
+    /// Validates an entire RF-004 bulk-import file without persisting any products. Returns <c>200 OK</c>
+    /// with a validation report (<c>valid</c> flag, row/product counts, and row-level errors), or
+    /// <c>400</c>/<c>413</c> problem details for invalid file format, size, or structure.
+    /// </summary>
+    [HttpPost("import/validate")]
+    [Authorize(Roles = StaffRoles)]
+    [RequestSizeLimit(MaxImportRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxImportRequestBytes)]
+    [ProducesResponseType<ProductImportValidationResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge)]
+    public async Task<IActionResult> ValidateImport(
+        [FromForm] IFormFile file,
+        [FromServices] ValidateProductImportUseCase useCase,
+        CancellationToken cancellationToken)
+    {
+        if (file.Length == 0)
+            return ImportProblem(StatusCodes.Status400BadRequest, "El archivo está vacío", "INVALID_IMPORT_FILE");
+        if (file.Length > ProductImportTemplate.MaxFileBytes)
+            return ImportProblem(StatusCodes.Status413PayloadTooLarge,
+                "El archivo supera el máximo de 5 MB", "IMPORT_FILE_TOO_LARGE");
+        if (!ProductImportTemplate.TryGetFormat(file.FileName, out var format))
+            return ImportProblem(StatusCodes.Status400BadRequest,
+                "El archivo debe ser .xlsx o .csv", "INVALID_IMPORT_FILE");
+
+        await using var stream = file.OpenReadStream();
+        var report = await useCase.ExecuteAsync(stream, format, cancellationToken);
+
+        if (report.Outcome == ImportValidationOutcome.InvalidFile)
+            return ImportProblem(StatusCodes.Status400BadRequest, report.FileError!, "INVALID_IMPORT_FILE");
+
+        return Ok(new ProductImportValidationResponse(
+            report.Outcome == ImportValidationOutcome.Valid, report.TotalRows,
+            report.Products.Count, report.TotalErrors, report.Errors));
+    }
+
+    // Builds a standardized RFC 7807 / ProblemDetails response with a machine-readable error code.
+    private ObjectResult ImportProblem(int status, string title, string code) =>
+        Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = code });
+
+
 
     // Builds a ValidationProblemDetails payload with a domain error code extension for 400/409 responses.
     private static ObjectResult Failure(

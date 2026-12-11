@@ -8,6 +8,7 @@ using Dumbo.Application.EmailOutbox;
 using Dumbo.Application.Products;
 using Dumbo.Infrastructure.Media;
 using Microsoft.Extensions.FileProviders;
+using Dumbo.Application.Products.Import;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,7 @@ builder.Services.AddScoped<SetCartItemQuantityUseCase>();
 builder.Services.AddScoped<RemoveCartItemUseCase>();
 builder.Services.AddScoped<CreateProductUseCase>();
 builder.Services.AddScoped<UploadProductImagesUseCase>();
+builder.Services.AddScoped<ValidateProductImportUseCase>();
 
 builder.Services.AddHostedService<EmailOutboxWorker>();
 
