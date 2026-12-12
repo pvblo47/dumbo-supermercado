@@ -1,0 +1,192 @@
+<section class="staff-page">
+  <header class="staff-head">
+    <div>
+      <span class="kicker">GESTIÓN · PRODUCTOS</span>
+      <h1>Nuevo producto</h1>
+      <p>Agrega un producto al catálogo. Si tienes muchos, usa la carga masiva con la plantilla de Excel o CSV.</p>
+    </div>
+    <a class="btn ghost" routerLink="/gestion/productos/carga-masiva">Ir a carga masiva</a>
+  </header>
+
+  @if (created(); as product) {
+    <div class="panel done-panel" role="status">
+      <span class="done-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg></span>
+      <h2 id="product-done-title" tabindex="-1">Se incorporó 1 producto al catálogo</h2>
+      <p><strong>{{ product.name }}</strong> quedó publicado con el SKU <strong>{{ product.sku }}</strong> a {{ formatPrice(product.price) }}.</p>
+      <div class="done-actions">
+        <button type="button" class="btn primary" (click)="addAnother()">Agregar otro producto</button>
+        <a class="btn ghost" [routerLink]="['/catalogo/producto', product.id]">Ver en el catálogo</a>
+      </div>
+    </div>
+  } @else {
+    <div class="layout">
+      <div class="panel">
+        @if (step() === 'form') {
+          <h2 id="product-form-title" tabindex="-1">Datos del producto</h2>
+          <p class="lead">Los campos marcados como opcionales pueden quedar vacíos.</p>
+
+          @if (optionsError()) {
+            <p class="alert" role="alert">
+              No pudimos cargar las categorías y unidades. {{ optionsError() }}
+              <button type="button" class="link" (click)="loadOptions()">Reintentar</button>
+            </p>
+          }
+
+          <form class="stack" [formGroup]="form" (ngSubmit)="review()" novalidate>
+            @if (problem()) { <p class="alert" role="alert">{{ problem() }}</p> }
+
+            <div class="row">
+              <label class="field" data-field="sku">
+                <span>SKU</span>
+                <input formControlName="sku" maxlength="80" autocomplete="off" spellcheck="false" class="mono" placeholder="LECHE-ENT-1L" [attr.aria-invalid]="!!error('sku')" [attr.aria-describedby]="error('sku') ? 'sku-error' : 'sku-hint'" (input)="clearServerError('sku')" />
+                @if (error('sku'); as message) { <p id="sku-error" class="error">{{ message }}</p> } @else { <p id="sku-hint" class="hint">Se guarda en mayúsculas y no se puede repetir.</p> }
+              </label>
+              <label class="field" data-field="name">
+                <span>Nombre</span>
+                <input formControlName="name" maxlength="200" autocomplete="off" placeholder="Leche entera 1 L" [attr.aria-invalid]="!!error('name')" [attr.aria-describedby]="error('name') ? 'name-error' : null" (input)="clearServerError('name')" />
+                @if (error('name'); as message) { <p id="name-error" class="error">{{ message }}</p> }
+              </label>
+            </div>
+
+            <div class="row">
+              <label class="field" data-field="category">
+                <span>Categoría</span>
+                @if (options(); as opts) {
+                  <select formControlName="category" [attr.aria-invalid]="!!error('category')" [attr.aria-describedby]="error('category') ? 'category-error' : null" (change)="clearServerError('category')">
+                    <option value="" disabled>Elige una categoría</option>
+                    @for (category of opts.categories; track category) { <option [value]="category">{{ category }}</option> }
+                  </select>
+                } @else {
+                  <span class="sk select-sk"></span>
+                }
+                @if (error('category'); as message) { <p id="category-error" class="error">{{ message }}</p> }
+              </label>
+              <label class="field" data-field="unitOfMeasure">
+                <span>Unidad de medida</span>
+                @if (options(); as opts) {
+                  <select formControlName="unitOfMeasure" [attr.aria-invalid]="!!error('unitOfMeasure')" [attr.aria-describedby]="error('unitOfMeasure') ? 'unit-error' : null" (change)="clearServerError('unitOfMeasure')">
+                    <option value="" disabled>Elige una unidad</option>
+                    @for (unit of opts.units; track unit) { <option [value]="unit">{{ unit }}</option> }
+                  </select>
+                } @else {
+                  <span class="sk select-sk"></span>
+                }
+                @if (error('unitOfMeasure'); as message) { <p id="unit-error" class="error">{{ message }}</p> }
+              </label>
+            </div>
+
+            <label class="field" data-field="presentation">
+              <span>Presentación <small>(opcional)</small></span>
+              <input formControlName="presentation" maxlength="100" autocomplete="off" placeholder="1 litro" [attr.aria-invalid]="!!error('presentation')" [attr.aria-describedby]="error('presentation') ? 'presentation-error' : 'presentation-hint'" (input)="clearServerError('presentation')" />
+              @if (error('presentation'); as message) { <p id="presentation-error" class="error">{{ message }}</p> } @else { <p id="presentation-hint" class="hint">Si la dejas vacía se usa la unidad de medida.</p> }
+            </label>
+
+            <label class="field" data-field="description">
+              <span>Descripción <small>(opcional)</small></span>
+              <textarea formControlName="description" maxlength="2000" rows="3" [attr.aria-invalid]="!!error('description')" [attr.aria-describedby]="error('description') ? 'description-error' : null" (input)="clearServerError('description')"></textarea>
+              @if (error('description'); as message) { <p id="description-error" class="error">{{ message }}</p> }
+            </label>
+
+            <div class="row three">
+              <label class="field" data-field="price">
+                <span>Precio (CLP)</span>
+                <span class="affix">
+                  <span aria-hidden="true">$</span>
+                  <input formControlName="price" inputmode="numeric" autocomplete="off" placeholder="1190" [attr.aria-invalid]="!!error('price')" [attr.aria-describedby]="error('price') ? 'price-error' : null" (input)="clearServerError('price')" />
+                </span>
+                @if (error('price'); as message) { <p id="price-error" class="error">{{ message }}</p> }
+              </label>
+              <label class="field" data-field="stock">
+                <span>Stock inicial</span>
+                <input formControlName="stock" inputmode="numeric" autocomplete="off" placeholder="24" [attr.aria-invalid]="!!error('stock')" [attr.aria-describedby]="error('stock') ? 'stock-error' : null" (input)="clearServerError('stock')" />
+                @if (error('stock'); as message) { <p id="stock-error" class="error">{{ message }}</p> }
+              </label>
+              <label class="field" data-field="stockMin">
+                <span>Stock crítico</span>
+                <input formControlName="stockMin" inputmode="numeric" autocomplete="off" placeholder="6" [attr.aria-invalid]="!!error('stockMin')" [attr.aria-describedby]="error('stockMin') ? 'stockMin-error' : 'stockMin-hint'" (input)="clearServerError('stockMin')" />
+                @if (error('stockMin'); as message) { <p id="stockMin-error" class="error">{{ message }}</p> } @else { <p id="stockMin-hint" class="hint">Avisa cuando quede poco.</p> }
+              </label>
+            </div>
+
+            <div class="field" data-field="image">
+              <span>Imagen <small>(opcional, JPG o PNG de hasta 2 MB)</small></span>
+              <div class="image-picker" [class.has-image]="image()">
+                @if (uploading()) {
+                  <app-dumbo-loader size="inline" label="Subiendo imagen…" />
+                } @else if (image(); as uploaded) {
+                  <img [src]="uploaded.imageUrl" alt="" />
+                  <div>
+                    <strong class="mono">{{ uploaded.fileName }}</strong>
+                    <button type="button" class="link" (click)="removeImage()">Quitar imagen</button>
+                  </div>
+                } @else {
+                  <label class="btn small ghost upload">
+                    <input #imageInput type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" (change)="pickImage(imageInput)" />
+                    Elegir imagen
+                  </label>
+                  <p class="hint">Se sube al elegirla. El nombre del archivo queda como referencia del producto.</p>
+                }
+              </div>
+              @if (imageError()) { <p class="error" role="alert">{{ imageError() }}</p> }
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn primary" [disabled]="uploading() || !options()">Revisar datos</button>
+            </div>
+          </form>
+        } @else if (draft(); as data) {
+          <h2 id="product-review-title" tabindex="-1">Confirma los datos</h2>
+          <p class="lead">Revisa la información antes de incorporarla al catálogo.</p>
+          <dl class="review-data grid">
+            <div><dt>SKU</dt><dd class="mono">{{ data.sku }}</dd></div>
+            <div><dt>Nombre</dt><dd>{{ data.name }}</dd></div>
+            <div><dt>Categoría</dt><dd>{{ data.category }}</dd></div>
+            <div><dt>Unidad de medida</dt><dd>{{ data.unitOfMeasure }}</dd></div>
+            <div><dt>Presentación</dt><dd>{{ data.presentation ?? data.unitOfMeasure }}</dd></div>
+            <div><dt>Precio</dt><dd>{{ formatPrice(data.price) }}</dd></div>
+            <div><dt>Stock inicial</dt><dd>{{ data.stock }}</dd></div>
+            <div><dt>Stock crítico</dt><dd>{{ data.stockMin }}</dd></div>
+            <div class="wide"><dt>Descripción</dt><dd>{{ data.description ?? 'Sin descripción' }}</dd></div>
+            <div class="wide"><dt>Imagen</dt><dd>{{ image()?.fileName ?? 'Sin imagen' }}</dd></div>
+          </dl>
+          <div class="sheet-actions">
+            <button type="button" class="btn ghost" (click)="edit()">Volver a editar</button>
+            <button type="button" class="btn primary" (click)="confirmData()">Confirmar datos</button>
+          </div>
+        }
+      </div>
+
+      <aside class="preview" aria-label="Vista previa en el catálogo">
+        <p class="preview-label">Así se verá en el catálogo</p>
+        <article class="card">
+          <div class="photo">
+            @if (image(); as uploaded) { <img [src]="uploaded.imageUrl" alt="" /> }
+            @else { <span class="img-fallback">Sin imagen</span> }
+          </div>
+          <div class="card-body">
+            <span class="pill"><app-category-icon [category]="preview().category" />{{ preview().category }}</span>
+            <h3>{{ preview().name }}</h3>
+            <p class="muted">{{ preview().presentation }}</p>
+            <p class="price">{{ preview().price }}</p>
+          </div>
+        </article>
+        <dl class="stock-facts">
+          <div><dt>SKU</dt><dd class="mono">{{ preview().sku }}</dd></div>
+          <div><dt>Stock inicial</dt><dd>{{ preview().stock || '—' }}</dd></div>
+          <div><dt>Stock crítico</dt><dd>{{ preview().stockMin || '—' }}</dd></div>
+        </dl>
+      </aside>
+    </div>
+  }
+</section>
+
+<dialog #confirmation class="sheet narrow" aria-labelledby="product-confirm-title" (cancel)="cancelConfirmation($event)">
+  <h2 id="product-confirm-title">¿Está seguro que desea incorporar 1 producto al catálogo?</h2>
+  <p class="lead"><strong>{{ draft()?.name }}</strong> ({{ draft()?.sku }}) quedará visible para los clientes.</p>
+  <div class="sheet-actions">
+    <button type="button" class="btn ghost" [disabled]="sending()" (click)="cancelConfirmation()" autofocus>Cancelar</button>
+    <button type="button" class="btn primary" [disabled]="sending()" (click)="save()">
+      @if (sending()) { <app-dumbo-loader /> Incorporando… } @else { Sí, incorporar }
+    </button>
+  </div>
+</dialog>

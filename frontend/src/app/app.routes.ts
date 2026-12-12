@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from './core/auth/role.guard';
 import { SystemStatusPage } from './features/system-status/system-status-page';
 
 export const routes: Routes = [
@@ -65,6 +66,32 @@ export const routes: Routes = [
     loadComponent: () => import('./features/account/set-password-page/set-password-page').then(m => m.SetPasswordPage),
     data: { kind: 'reset' },
     title: 'Dumbo · Nueva contraseña',
+  },
+  {
+    path: 'gestion/clientes',
+    canActivate: [roleGuard('Worker', 'Admin')],
+    loadComponent: () => import('./features/staff/accounts-page/accounts-page').then(m => m.AccountsPage),
+    data: { kind: 'clients' },
+    title: 'Dumbo · Gestión de clientes',
+  },
+  {
+    path: 'gestion/trabajadores',
+    canActivate: [roleGuard('Admin')],
+    loadComponent: () => import('./features/staff/accounts-page/accounts-page').then(m => m.AccountsPage),
+    data: { kind: 'workers' },
+    title: 'Dumbo · Gestión de trabajadores',
+  },
+  {
+    path: 'gestion/productos/nuevo',
+    canActivate: [roleGuard('Worker', 'Admin')],
+    loadComponent: () => import('./features/staff/product-form-page/product-form-page').then(m => m.ProductFormPage),
+    title: 'Dumbo · Nuevo producto',
+  },
+  {
+    path: 'gestion/productos/carga-masiva',
+    canActivate: [roleGuard('Worker', 'Admin')],
+    loadComponent: () => import('./features/staff/product-import-page/product-import-page').then(m => m.ProductImportPage),
+    title: 'Dumbo · Carga masiva de productos',
   },
   // Sin enlace en la navegación: se abre solo con la URL /estado.
   { path: 'estado', component: SystemStatusPage, title: 'Dumbo · Estado del sistema' },

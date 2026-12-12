@@ -1,0 +1,86 @@
+<dialog #dialog class="sheet" aria-labelledby="editor-step-title" (cancel)="close($event)">
+  <ol class="steps" aria-label="Pasos">
+    <li [class.on]="step() === 'form'" [attr.aria-current]="step() === 'form' ? 'step' : null">Datos</li>
+    <li [class.on]="step() === 'review'" [attr.aria-current]="step() === 'review' ? 'step' : null">Confirmar datos</li>
+    <li [class.on]="step() === 'confirm'" [attr.aria-current]="step() === 'confirm' ? 'step' : null">Confirmación final</li>
+  </ol>
+
+  @switch (step()) {
+    @case ('form') {
+      <h2 id="editor-step-title" tabindex="-1">
+        @if (target(); as account) { Editar a {{ account.firstName }} {{ account.lastName }} } @else { Registrar {{ copy.singular }} }
+      </h2>
+      <p class="lead">
+        @if (target()) { Se envían los cuatro datos completos. Si cambias el correo de una cuenta pendiente, le llegará un enlace nuevo. }
+        @else { La cuenta queda pendiente de activación y recibe un correo para crear su contraseña. }
+      </p>
+      <form class="stack" [formGroup]="form" (ngSubmit)="review()" novalidate>
+        @if (problem()) { <p class="alert" role="alert">{{ problem() }}</p> }
+        <div class="row">
+          <label class="field" data-field="firstName">
+            <span>Nombres</span>
+            <input formControlName="firstName" maxlength="100" autocomplete="off" [attr.aria-invalid]="!!error('firstName')" [attr.aria-describedby]="error('firstName') ? 'ed-firstName-error' : null" (input)="clearServerError('firstName')" />
+            @if (error('firstName'); as message) { <p id="ed-firstName-error" class="error">{{ message }}</p> }
+          </label>
+          <label class="field" data-field="lastName">
+            <span>Apellidos</span>
+            <input formControlName="lastName" maxlength="100" autocomplete="off" [attr.aria-invalid]="!!error('lastName')" [attr.aria-describedby]="error('lastName') ? 'ed-lastName-error' : null" (input)="clearServerError('lastName')" />
+            @if (error('lastName'); as message) { <p id="ed-lastName-error" class="error">{{ message }}</p> }
+          </label>
+        </div>
+        <label class="field" data-field="email">
+          <span>Correo electrónico</span>
+          <input type="email" formControlName="email" inputmode="email" maxlength="255" autocomplete="off" placeholder="nombre@correo.cl" [attr.aria-invalid]="!!error('email')" [attr.aria-describedby]="error('email') ? 'ed-email-error' : null" (input)="clearServerError('email')" />
+          @if (error('email'); as message) { <p id="ed-email-error" class="error">{{ message }}</p> }
+        </label>
+        <label class="field" data-field="phone">
+          <span>Teléfono</span>
+          <input type="tel" formControlName="phone" inputmode="tel" maxlength="20" autocomplete="off" placeholder="+56 9 1234 5678" [attr.aria-invalid]="!!error('phone')" [attr.aria-describedby]="error('phone') ? 'ed-phone-error' : null" (input)="clearServerError('phone')" />
+          @if (error('phone'); as message) { <p id="ed-phone-error" class="error">{{ message }}</p> }
+        </label>
+        <div class="sheet-actions">
+          <button type="button" class="btn ghost" (click)="close()">Cancelar</button>
+          <button type="submit" class="btn primary">Revisar datos</button>
+        </div>
+      </form>
+    }
+    @default {
+      <h2 id="editor-step-title" tabindex="-1">Confirma los datos</h2>
+      <p class="lead">
+        @if (target()) { Revisa los cambios antes de guardarlos. } @else { Revisa la información antes de registrar la cuenta. }
+      </p>
+      @if (draft(); as data) {
+        <dl class="review-data">
+          <div [class.changed]="changed('firstName')"><dt>Nombres</dt><dd>{{ data.firstName }}</dd></div>
+          <div [class.changed]="changed('lastName')"><dt>Apellidos</dt><dd>{{ data.lastName }}</dd></div>
+          <div [class.changed]="changed('email')">
+            <dt>Correo electrónico</dt><dd>{{ data.email }}</dd>
+            @if (changed('email') && target()?.status === 'PendingActivation') {
+              <p class="hint">Se enviará un nuevo enlace de activación a este correo.</p>
+            }
+          </div>
+          <div [class.changed]="changed('phone')"><dt>Teléfono</dt><dd>{{ data.phone }}</dd></div>
+        </dl>
+      }
+      @if (step() === 'review') {
+        <div class="sheet-actions">
+          <button type="button" class="btn ghost" (click)="back()">Volver a editar</button>
+          <button type="button" class="btn primary" (click)="confirmData()">Confirmar datos</button>
+        </div>
+      } @else {
+        <div class="final" role="alertdialog" aria-labelledby="editor-final-title">
+          <p id="editor-final-title" class="final-title">
+            @if (target()) { ¿Está seguro que desea guardar los cambios de esta cuenta? }
+            @else { ¿Está seguro que desea registrar a {{ draft()?.firstName }} {{ draft()?.lastName }}? }
+          </p>
+          <div class="sheet-actions">
+            <button id="editor-confirm-cancel" type="button" class="btn ghost" [disabled]="sending()" (click)="close()">Cancelar</button>
+            <button type="button" class="btn primary" [disabled]="sending()" (click)="save()">
+              @if (sending()) { <app-dumbo-loader /> Guardando… } @else if (target()) { Sí, guardar cambios } @else { Sí, registrar }
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</dialog>
