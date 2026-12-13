@@ -5,6 +5,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Development}
       ASPNETCORE_HTTP_PORTS: "8080"
+      App__PublicBaseUrl: ${APP_PUBLIC_BASE_URL:-http://localhost:8080}
       Jwt__Key: ${JWT_KEY:?Define JWT_KEY en el .env de la VM (mínimo 32 caracteres, secreta)}
       ConnectionStrings__Dumbo: ${DB_CONNECTION_STRING:?Define la conexion a la VM de PostgreSQL}
       Webpay__EnableStart: ${WEBPAY_ENABLE_START:-false}
