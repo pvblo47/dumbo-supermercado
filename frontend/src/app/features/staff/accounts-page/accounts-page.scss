@@ -12,7 +12,7 @@
   tr { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   tbody tr:last-child { border-bottom: 0; }
   td { padding: 0; border: 0; }
-  .who { grid-column: 1 / -1; }
+  .who-cell { grid-column: 1 / -1; }
   .phone { align-self: center; font-size: 13px; }
   .row-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; text-align: left; }
   .row-actions > * + * { margin-left: 0; }

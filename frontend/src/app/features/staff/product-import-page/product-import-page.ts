@@ -16,6 +16,9 @@ import {
 import { ProductAdminService } from '../../../core/staff/product-admin.service';
 import { FORBIDDEN_MESSAGE, isForbidden, StaffRequest } from '../../../core/staff/staff-request';
 import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
+import { CountUp } from '../motion/count-up.directive';
+import { SlidingChips } from '../motion/sliding-chips.directive';
+import { StaffHero } from '../staff-hero/staff-hero';
 
 type Phase = 'idle' | 'validating' | 'report' | 'importing' | 'done';
 
@@ -23,7 +26,7 @@ const ROW_LABEL = 'Fila completa';
 
 @Component({
   selector: 'app-product-import-page',
-  imports: [RouterLink, DumboLoader],
+  imports: [StaffHero, RouterLink, DumboLoader, SlidingChips, CountUp],
   templateUrl: './product-import-page.html',
   styleUrls: ['../staff.scss', '../staff-form.scss', './product-import-page.scss'],
 })

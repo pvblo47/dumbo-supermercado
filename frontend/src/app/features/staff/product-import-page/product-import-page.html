@@ -1,12 +1,7 @@
 <section class="staff-page">
-  <header class="staff-head">
-    <div>
-      <span class="kicker">GESTIÓN · PRODUCTOS</span>
-      <h1>Carga masiva</h1>
-      <p>Incorpora muchos productos de una vez desde Excel o CSV. Si una sola fila tiene un error no se guarda nada, y te mostramos cada fila a corregir.</p>
-    </div>
+  <app-staff-hero look="band" kicker="GESTIÓN · PRODUCTOS" title="Carga" highlight="masiva" lead="Incorpora muchos productos de una vez desde Excel o CSV. Si una sola fila tiene un error no se guarda nada, y te mostramos cada fila a corregir.">
     <a class="btn ghost" routerLink="/gestion/productos/nuevo">Alta manual</a>
-  </header>
+  </app-staff-hero>
 
   @if (phase() === 'done') {
     <div class="panel done-panel" role="status">
@@ -135,7 +130,7 @@
             <span class="badge bad" aria-hidden="true">!</span>
             <div>
               <h2 id="import-result-title" tabindex="-1">
-                {{ result.totalErrors }} {{ result.totalErrors === 1 ? 'error' : 'errores' }} en {{ affectedRows() }} {{ affectedRows() === 1 ? 'fila' : 'filas' }}
+                <span class="sr-only">{{ result.totalErrors }}</span><span [appCountUp]="result.totalErrors"></span> {{ result.totalErrors === 1 ? 'error' : 'errores' }} en {{ affectedRows() }} {{ affectedRows() === 1 ? 'fila' : 'filas' }}
               </h2>
               <p>
                 @if (rejectedOnImport()) { Algo cambió desde la validación (por ejemplo, otra persona creó uno de los SKU). }
@@ -146,7 +141,7 @@
           </div>
 
           @if (columns().length > 1) {
-            <div class="chips" role="group" aria-label="Filtrar errores por columna">
+            <div class="chips" appSlidingChips role="group" aria-label="Filtrar errores por columna">
               <button type="button" class="chip" [class.on]="column() === null" [attr.aria-pressed]="column() === null" (click)="column.set(null)">Todas ({{ result.errors.length }})</button>
               @for (col of columns(); track col.name) {
                 <button type="button" class="chip" [class.on]="column() === col.name" [attr.aria-pressed]="column() === col.name" (click)="column.set(col.name)">{{ col.name }} ({{ col.count }})</button>

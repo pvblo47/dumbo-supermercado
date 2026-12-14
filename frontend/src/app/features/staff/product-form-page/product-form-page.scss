@@ -6,7 +6,9 @@
 .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: .2px; }
 input.mono { text-transform: uppercase; }
 .select-sk { height: 46px; border-radius: 12px; }
-.field select { padding-right: 36px; appearance: none; background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317563b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; cursor: pointer; }
+.field select { padding-right: 36px; appearance: none; background-image: linear-gradient(var(--green), var(--green)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317563b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-position: center bottom, right 12px center; background-size: 0 2px, 16px; cursor: pointer; }
+.field select:focus { background-size: calc(100% - 24px) 2px, 16px; }
+.field select[aria-invalid='true'] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317563b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-position: right 12px center; background-size: 16px; }
 .affix { position: relative; display: block; }
 .affix > span { position: absolute; top: 50%; left: 14px; color: var(--muted); font-weight: 700; transform: translateY(-50%); }
 .affix input { padding-left: 28px; }
@@ -47,8 +49,12 @@ input.mono { text-transform: uppercase; }
 .done-panel h2:focus { outline: none; }
 .done-panel p { color: var(--muted); line-height: 1.5; }
 .done-panel strong { color: var(--ink); }
-.done-icon { display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: 14px; border-radius: 50%; background: var(--mint); color: var(--green); }
+.done-icon { animation: done-pop 560ms var(--ease-spring) both; display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: 14px; border-radius: 50%; background: var(--mint); color: var(--green); }
 .done-icon svg { width: 30px; height: 30px; }
+.done-icon path { stroke-dasharray: 24; animation: check-draw 420ms var(--ease-out) 220ms both; }
+@keyframes done-pop { 0% { opacity: 0; transform: scale(.4); background: var(--lime); } 55% { transform: scale(1.1); background: var(--lime); } }
+@keyframes check-draw { from { stroke-dashoffset: 24; } }
+@media (prefers-reduced-motion: reduce) { .done-icon, .done-icon path { animation: none; } }
 .done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
 @media (max-width: 960px) {

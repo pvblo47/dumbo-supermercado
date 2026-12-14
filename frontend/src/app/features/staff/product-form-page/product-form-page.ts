@@ -15,6 +15,7 @@ import {
 import { FORBIDDEN_MESSAGE, isForbidden, StaffRequest } from '../../../core/staff/staff-request';
 import { CategoryIcon } from '../../../shared/category-icon/category-icon';
 import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
+import { StaffHero } from '../staff-hero/staff-hero';
 import { formatPrice } from '../../../shared/format-price';
 
 type Field = Exclude<keyof NewProduct, 'imageUrl'>;
@@ -48,7 +49,7 @@ const numberRange = (min: number, max?: number): ValidatorFn => ({ value }) => {
 
 @Component({
   selector: 'app-product-form-page',
-  imports: [ReactiveFormsModule, RouterLink, DumboLoader, CategoryIcon],
+  imports: [StaffHero, ReactiveFormsModule, RouterLink, DumboLoader, CategoryIcon],
   templateUrl: './product-form-page.html',
   styleUrls: ['../staff.scss', '../staff-form.scss', './product-form-page.scss'],
 })

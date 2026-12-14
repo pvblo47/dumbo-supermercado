@@ -1,12 +1,7 @@
 <section class="staff-page">
-  <header class="staff-head">
-    <div>
-      <span class="kicker">GESTIÓN · PRODUCTOS</span>
-      <h1>Nuevo producto</h1>
-      <p>Agrega un producto al catálogo. Si tienes muchos, usa la carga masiva con la plantilla de Excel o CSV.</p>
-    </div>
+  <app-staff-hero look="leaves" kicker="GESTIÓN · PRODUCTOS" title="Nuevo" highlight="producto" lead="Agrega un producto al catálogo. Si tienes muchos, usa la carga masiva con la plantilla de Excel o CSV.">
     <a class="btn ghost" routerLink="/gestion/productos/carga-masiva">Ir a carga masiva</a>
-  </header>
+  </app-staff-hero>
 
   @if (created(); as product) {
     <div class="panel done-panel" role="status">

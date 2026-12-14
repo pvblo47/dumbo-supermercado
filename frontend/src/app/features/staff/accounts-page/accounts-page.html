@@ -1,15 +1,10 @@
 <section class="staff-page">
-  <header class="staff-head">
-    <div>
-      <span class="kicker">GESTIÓN</span>
-      <h1>{{ copy.title }}</h1>
-      <p>{{ copy.lead }}</p>
-    </div>
+  <app-staff-hero kicker="GESTIÓN" title="Gestión de" [highlight]="copy.plural" [lead]="copy.lead" [look]="kind === 'workers' ? 'band' : 'leaves'">
     <button type="button" class="btn primary" (click)="create()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      <svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       Registrar {{ copy.singular }}
     </button>
-  </header>
+  </app-staff-hero>
 
   <div class="tabs" role="group" aria-label="Cuentas a mostrar">
     <button type="button" [class.on]="!deleted()" [attr.aria-pressed]="!deleted()" (click)="showDeleted(false)">Vigentes</button>
@@ -23,7 +18,7 @@
       <input #searchBox type="search" maxlength="100" placeholder="Buscar por nombre, correo o teléfono" (input)="onSearch(searchBox.value)" />
     </label>
     @if (!deleted()) {
-      <div class="chips" role="group" aria-label="Filtrar por estado">
+      <div class="chips" appSlidingChips role="group" aria-label="Filtrar por estado">
         @for (filter of statusFilters; track filter.label) {
           <button type="button" class="chip" [class.on]="status() === filter.value" [attr.aria-pressed]="status() === filter.value" (click)="selectStatus(filter.value)">{{ filter.label }}</button>
         }
@@ -94,15 +89,21 @@
           <tbody>
             @for (account of page.items; track account.id) {
               <tr>
-                <td class="who">
-                  <span class="avatar" aria-hidden="true">{{ account.firstName.charAt(0) }}{{ account.lastName.charAt(0) }}</span>
-                  <span>
-                    <strong>{{ account.firstName }} {{ account.lastName }}</strong>
-                    <small>{{ account.email }}</small>
-                  </span>
+                <td class="who-cell">
+                  <div class="who">
+                    <span class="avatar" aria-hidden="true">{{ account.firstName.charAt(0) }}{{ account.lastName.charAt(0) }}</span>
+                    <span>
+                      <strong>{{ account.firstName }} {{ account.lastName }}</strong>
+                      <small>{{ account.email }}</small>
+                    </span>
+                  </div>
                 </td>
                 <td class="phone" data-label="Teléfono">{{ account.phone }}</td>
-                <td data-label="Estado"><span class="status" [attr.data-status]="account.status">{{ statusLabel[account.status] }}</span></td>
+                <td data-label="Estado">
+                  @for (status of [account.status]; track status) {
+                    <span class="status" [class.pop]="account.id === lastActed()" [attr.data-status]="status">{{ statusLabel[status] }}</span>
+                  }
+                </td>
                 <td class="row-actions">
                   @if (deleted()) {
                     <button type="button" class="btn small" (click)="act(account, 'restore')">Restaurar</button>

@@ -13,6 +13,8 @@ import {
 } from '../../../core/staff/managed-accounts.service';
 import { FORBIDDEN_MESSAGE, isForbidden, StaffRequest } from '../../../core/staff/staff-request';
 import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
+import { SlidingChips } from '../motion/sliding-chips.directive';
+import { StaffHero } from '../staff-hero/staff-hero';
 import { AccountActionDialog } from '../account-action-dialog/account-action-dialog';
 import { AccountEditor } from '../account-editor/account-editor';
 import { KIND_COPY, STATUS_LABEL } from '../staff-copy';
@@ -33,7 +35,7 @@ const STATUS_FILTERS: StatusFilter[] = [
 
 @Component({
   selector: 'app-accounts-page',
-  imports: [DumboLoader, AccountEditor, AccountActionDialog],
+  imports: [StaffHero, DumboLoader, AccountEditor, AccountActionDialog, SlidingChips],
   templateUrl: './accounts-page.html',
   styleUrls: ['../staff.scss', './accounts-page.scss'],
 })
@@ -60,6 +62,7 @@ export class AccountsPage {
   protected readonly busy = signal(false);
   protected readonly failure = signal('');
   protected readonly notice = signal('');
+  protected readonly lastActed = signal<string | null>(null);
   protected readonly resending = signal<string | null>(null);
 
   protected readonly totalPages = computed(() => {
@@ -154,6 +157,7 @@ export class AccountsPage {
 
   protected act(account: AccountSummary, action: AccountAction) {
     this.notice.set('');
+    this.lastActed.set(account.id);
     this.actionDialog().open(account, action);
   }
 
