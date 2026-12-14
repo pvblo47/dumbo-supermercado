@@ -19,10 +19,13 @@ internal sealed class ReportReader(IConfiguration configuration, ILogger<ReportR
 
     private const string Sales = """
         checked_rows AS (
-            SELECT s.*, (pedido_id IS NOT NULL AND dia IS NOT NULL AND producto_id > 0
+            -- Validar el pedido completo antes de filtrar, incluso si el defecto está en otra categoría.
+            SELECT s.*, bool_and((pedido_id IS NOT NULL AND dia IS NOT NULL AND producto_id > 0
                 AND trim(nombre) <> '' AND trim(categoria) <> '' AND unidades > 0
-                AND importe >= 0 AND importe < 'Infinity'::numeric) IS TRUE AS valid
+                AND importe >= 0 AND importe < 'Infinity'::numeric) IS TRUE) OVER pedido
+                AND min(dia) OVER pedido = max(dia) OVER pedido AS valid
             FROM reportes.ventas_linea s JOIN latest l ON l.id = s.corte_id
+            WINDOW pedido AS (PARTITION BY pedido_id)
         ),
         sales AS (
             SELECT s.* FROM checked_rows s

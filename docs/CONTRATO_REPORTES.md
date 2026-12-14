@@ -35,9 +35,11 @@ HTTP 400 indica filtros inválidos, 401 sesión ausente o vencida, 403 rol insuf
 
 ## Interfaz para el worker
 
-`filasInvalidasDelCorte` cuenta filas descartadas por la API en el último corte antes del filtro de fecha o categoría, de ventas o de stock según la consulta. Si supera cero, indicar que hay datos incompletos. En ventas se descartan líneas individuales sin pedido, día, producto positivo, nombre o categoría, con unidades no positivas o importes ausentes, negativos o no finitos. En inventario se requiere categoría, unidad y stock no negativo. El cero es válido para stock.
+La API valida el pedido completo antes de aplicar fechas o categoría. Si alguna línea carece de pedido, día, identificador de producto positivo, nombre o categoría, tiene unidades ausentes o no positivas, o un importe ausente, negativo o no finito, se descarta el pedido completo. También se descarta si sus líneas indican días de pago distintos. Esta regla se aplica al resumen y a ambos rankings. En inventario se valida cada fila por separado y se requiere categoría, unidad y stock no negativo. El cero es válido para stock.
 
-El worker debe entregar solo ventas pagadas, unificar identificadores, asegurar un día por pedido e informar sus propias exclusiones. La API no puede inferir esos datos ni verificar la conciliación con el origen desde esta interfaz. El modelo definitivo queda pendiente de confirmación del equipo.
+`filasInvalidasDelCorte` cuenta filas descartadas por la API antes de los filtros. Si una de tres líneas es inválida, el contador suma tres. El contador no incluye las exclusiones previas del worker ni acredita que las ventas estén conciliadas.
+
+El worker recalcula las ventas de pedidos en estado `Paid` con las cantidades y precios históricos, también para cuentas eliminadas. Si una línea es inválida, excluye el pedido completo. Publica ventas, stock y corte en una misma transacción. La vista de ventas puede asociar el histórico recalculado al corte vigente sin duplicarlo por cada ejecución.
 
 ## Prueba aislada
 
@@ -48,7 +50,7 @@ Con `DUMBO_TEST_DATABASE` apuntando exclusivamente a PostgreSQL de pruebas, ejec
 Configurar `REPORTS_CONNECTION_STRING` en Compose o `ConnectionStrings__Reports` directamente. Usar credenciales de lectura con acceso al esquema reportes en la base de reportes. La API puede consumir tablas o vistas con estas columnas:
 
 - `reportes.cortes(id, published_at)` usa fecha con zona horaria. Publicar al finalizar la consolidación. Se elige la fecha publicada más reciente y, ante empate, el mayor id.
-- `reportes.ventas_linea(corte_id, pedido_id, dia, producto_id, nombre, categoria, unidades, importe)` expone el histórico completo del corte, una fila por línea válida de pedido pagado. Día local de Chile como date, producto_id entero canónico, nombre normalizado, unidades enteras e importe numérico histórico de la línea. Un pedido tiene un único día de pago.
+- `reportes.ventas_linea(corte_id, pedido_id, dia, producto_id, nombre, categoria, unidades, importe)` expone el histórico completo del corte, una fila por línea de pedido pagado válido. `pedido_id` es UUID. Día local de Chile como date, producto_id entero canónico (menor ID del grupo equivalente), nombre normalizado, unidades enteras e importe numérico histórico de la línea. Un pedido tiene un único día de pago.
 - `reportes.stock_categoria(corte_id, categoria, unidad, stock)` expone el inventario correspondiente al corte, sin sumar existencias de días diferentes.
 
-Si el worker guarda incrementos diarios, una vista debe reconstruir el histórico visible por corte o habrá que adaptar la consulta antes de integrarlo. Evitar copiar físicamente todo el historial por cada ejecución. El worker debe informar exclusiones y conciliar importes contra el origen según el [ERS](ERS.md#rf-008).
+El worker debe informar exclusiones y conciliar importes contra el origen según la [ERS](ERS.md#rf-008). Quedan pendientes el modelo definitivo, las reglas de equivalencia, la clasificación histórica por categoría y el alcance de la conciliación con filtros. Esta versión de la API no presupone columnas de conciliación ni calcula utilidades.

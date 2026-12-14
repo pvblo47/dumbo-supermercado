@@ -31,7 +31,7 @@ public sealed class ReportEndpointTests
             await new NpgsqlCommand("""
                 CREATE SCHEMA reportes;
                 CREATE TABLE reportes.cortes(id int, published_at timestamptz);
-                CREATE TABLE reportes.ventas_linea(corte_id int, pedido_id int, dia date, producto_id int,
+                CREATE TABLE reportes.ventas_linea(corte_id int, pedido_id uuid, dia date, producto_id int,
                   nombre text, categoria text, unidades int, importe numeric);
                 CREATE TABLE reportes.stock_categoria(corte_id int, categoria text, unidad text, stock int);
                 """, db).ExecuteNonQueryAsync();
@@ -59,15 +59,21 @@ public sealed class ReportEndpointTests
             await new NpgsqlCommand("""
                 INSERT INTO reportes.cortes VALUES (1,'2026-12-01'),(2,'2026-12-12'),(3,NULL);
                 INSERT INTO reportes.ventas_linea VALUES
-                  (1,1,'2026-12-01',1,'Pan','A',50,50000),(3,1,'2026-12-01',1,'Pan','A',50,50000),
-                  (2,1,'2026-12-01',1,'Pan','A',2,2000),(2,1,'2026-12-01',2,'Leche','B',1,3000),
-                  (2,2,'2026-12-02',1,'PAN','A',2,5000),(2,3,'2026-12-01',3,NULL,'B',1,2500),
-                  (2,4,'2026-12-02',4,'Error','B',-1,1000);
+                  (1,md5('1')::uuid,'2026-12-01',1,'Pan','A',50,50000),
+                  (3,md5('1')::uuid,'2026-12-01',1,NULL,'A',50,50000),
+                  (2,md5('1')::uuid,'2026-12-01',1,'Pan','A',2,2000),
+                  (2,md5('1')::uuid,'2026-12-01',2,'Leche','B',1,3000),
+                  (2,md5('2')::uuid,'2026-12-02',1,'PAN','A',2,5000),
+                  (2,md5('3')::uuid,'2026-12-01',3,NULL,'B',1,2500),
+                  (2,md5('3')::uuid,'2026-12-01',1,'Pan','A',20,20000),
+                  (2,md5('4')::uuid,'2026-12-02',4,'Error','B',-1,1000),
+                  (2,md5('5')::uuid,'2026-12-01',1,'Pan','A',12,12000),
+                  (2,md5('5')::uuid,'2026-12-04',5,'Otro','C',1,1000);
                 INSERT INTO reportes.stock_categoria VALUES
                   (1,'A','kg',99),(2,'A','kg',0),(2,'A','unidad',10),(2,'B','kg',3),(2,'A','kg',-2);
                 """, db).ExecuteNonQueryAsync();
             var report = await Get("summary");
-            Assert.Equal(2, report.GetProperty("filasInvalidasDelCorte").GetInt32());
+            Assert.Equal(5, report.GetProperty("filasInvalidasDelCorte").GetInt32());
             var totals = report.GetProperty("datos");
             Assert.Equal(10000, totals.GetProperty("ventas").GetDecimal());
             Assert.Equal(2, totals.GetProperty("pedidos").GetInt32());
@@ -76,6 +82,9 @@ public sealed class ReportEndpointTests
             Assert.Equal(2, totals.GetProperty("pedidosPorDia").GetArrayLength());
             var filtered = await Get("summary?from=2026-12-01&to=2026-12-01&category=A");
             Assert.Equal(2000, filtered.GetProperty("datos").GetProperty("ventas").GetDecimal());
+            Assert.Equal(1, filtered.GetProperty("datos").GetProperty("pedidos").GetInt32());
+            Assert.True((await Get("categories?category=C")).GetProperty("sinDatos").GetBoolean());
+            Assert.Equal(4, (await Get("categories")).GetProperty("datos")[0].GetProperty("unidades").GetInt32());
             Assert.True((await Get("summary?category=X")).GetProperty("sinDatos").GetBoolean());
             var products = (await Get("products")).GetProperty("datos");
             Assert.Equal(2, products.GetArrayLength());
@@ -84,7 +93,7 @@ public sealed class ReportEndpointTests
             Assert.Equal(2, stock.GetArrayLength());
             Assert.Equal(0, stock[0].GetProperty("stock").GetInt32());
             await new NpgsqlCommand("""
-                INSERT INTO reportes.ventas_linea SELECT 2,n,'2026-12-03',n,'Otro',n::text,n,1000
+                INSERT INTO reportes.ventas_linea SELECT 2,gen_random_uuid(),'2026-12-03',n,'Otro',n::text,n,1000
                 FROM generate_series(10,15) n;
                 """, db).ExecuteNonQueryAsync();
             var top = (await Get("categories")).GetProperty("datos");
