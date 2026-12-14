@@ -247,7 +247,7 @@ public sealed class CartEndpointTests
 
         public ValueTask DisposeAsync() => Factory.DisposeAsync();
 
-        private static User NewAccount(UserRole role) => new()
+        internal static User NewAccount(UserRole role) => new()
         {
             Email = $"cart-{Guid.NewGuid():N}@example.test",
             FirstName = "Cart",
