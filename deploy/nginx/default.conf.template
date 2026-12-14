@@ -6,37 +6,29 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
     # El retorno puede incluir el token de Webpay en la URL.
     location = /api/webpay/return {
         access_log off;
         proxy_pass ${API_UPSTREAM};
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     # El tamaño de la solicitud incluye la envoltura multipart.
     location ~* ^/api/products/import(/validate)?/?$ {
         client_max_body_size 6m;
         proxy_pass ${API_UPSTREAM};
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location ~* ^/api/products/images/?$ {
         client_max_body_size 22m;
         proxy_pass ${API_UPSTREAM};
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location /api/ {
         proxy_pass ${API_UPSTREAM};
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location / {
