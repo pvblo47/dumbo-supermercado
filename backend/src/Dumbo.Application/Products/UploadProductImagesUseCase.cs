@@ -1,4 +1,5 @@
 using Dumbo.Application.Abstractions;
+using SkiaSharp;
 
 namespace Dumbo.Application.Products;
 
@@ -56,24 +57,19 @@ public sealed class UploadProductImagesUseCase(IProductImageStore store)
                 continue;
             }
 
-            // Extensions can be spoofed by the uploader; validate the actual file signature bytes.
-            var header = new byte[8];
-            int read;
-            await using (var stream = item.OpenRead())
-                read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken);
-
-            var format = ProductImages.DetectFormat(header.AsSpan(0, read));
+            var bytes = new byte[checked((int)item.Length)];
+            await using var stream = item.OpenRead();
+            var read = await stream.ReadAtLeastAsync(bytes, bytes.Length, false, cancellationToken);
             var expected = fileName.EndsWith(".png", StringComparison.Ordinal) ? ImageFormat.Png : ImageFormat.Jpeg;
-            if (format != expected)
+            if (read != bytes.Length || !ValidImage(bytes, expected))
             {
                 rejected.Add(new(item.OriginalName, "INVALID_IMAGE_CONTENT",
                     "El contenido no es una imagen JPG o PNG válida, o no coincide con la extensión del archivo"));
                 continue;
             }
 
-            SaveImageOutcome outcome;
-            await using (var content = item.OpenRead())
-                outcome = await store.SaveAsync(fileName, content, cancellationToken);
+            using var content = new MemoryStream(bytes, writable: false);
+            var outcome = await store.SaveAsync(fileName, content, cancellationToken);
 
             if (outcome == SaveImageOutcome.AlreadyExists)
                 rejected.Add(new(item.OriginalName, "IMAGE_ALREADY_EXISTS",
@@ -83,5 +79,20 @@ public sealed class UploadProductImagesUseCase(IProductImageStore store)
         }
 
         return new UploadImagesResult(uploaded, rejected);
+    }
+
+    private static bool ValidImage(ReadOnlySpan<byte> bytes, ImageFormat expected)
+    {
+        if (ProductImages.DetectFormat(bytes) != expected) return false;
+        if (expected == ImageFormat.Jpeg && !bytes.EndsWith(new byte[] { 0xff, 0xd9 })) return false;
+        if (expected == ImageFormat.Png && !bytes.EndsWith(new byte[] { 73, 69, 78, 68, 174, 66, 96, 130 })) return false;
+        using var data = SKData.CreateCopy(bytes);
+        using var codec = SKCodec.Create(data);
+        if (codec is null) return false;
+        var info = codec.Info;
+        // Bound decoded memory independently of the compressed upload limit.
+        if (info.Width <= 0 || info.Height <= 0 || (long)info.Width * info.Height > 16_777_216) return false;
+        using var bitmap = new SKBitmap(info.Width, info.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        return codec.GetPixels(bitmap.Info, bitmap.GetPixels()) == SKCodecResult.Success;
     }
 }
