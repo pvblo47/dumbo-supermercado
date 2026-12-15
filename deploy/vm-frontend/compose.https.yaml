@@ -1,0 +1,17 @@
+services:
+  frontend:
+    ports:
+      - "${FRONTEND_BIND_ADDRESS:?Define la IP privada del frontend}:443:443"
+    volumes:
+      - type: bind
+        source: ./https.conf
+        target: /etc/nginx/dumbo/https.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /etc/dumbo/tls
+        target: /etc/dumbo/tls
+        read_only: true
+        bind:
+          create_host_path: false
