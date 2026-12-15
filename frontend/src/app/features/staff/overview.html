@@ -1,0 +1,57 @@
+<section>
+  <div class="welcome">
+    <div>
+      <small>Panel de gestión</small>
+      <h1>Hola, {{user?.firstName}}</h1>
+      <p>Este es el resumen de tu tienda.</p>
+    </div>
+    <svg viewBox="0 0 330 156" fill="none" aria-hidden="true">
+      <circle cx="180" cy="155" r="150" fill="#c6e36b"/>
+      <path d="M10 135Q45 85 95 132T243 100T330 83V156H0" fill="#96c88a"/>
+      <g stroke="#114431" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#ffc759" d="M127 135L83 54Q62 18 88 13Q101 9 117 34L170 123Z"/>
+        <path d="M81 51l12-13m1 34 12-13m1 34 12-13"/>
+        <path fill="#fdf9e8" d="M148 103V49l12-14V20h25v15l12 14v52Z"/>
+        <path fill="#81c2d0" d="M159 19h27v9h-27zM148 55h49v35h-49z"/>
+        <path fill="#258354" d="M207 109Q181 32 222 16Q239 30 222 59Q253 9 279 39Q262 69 241 74Q287 53 289 78Q260 109 207 109Z"/>
+        <path d="M213 95l45-51m-45 51 5-53m6 43 37-6"/>
+        <path fill="#fc784d" d="M108 106Q75 63 103 56Q116 52 125 61Q154 43 160 71L142 108Z"/>
+        <path d="M125 61l-6-20q-16-6-21 1 10 12 21 2"/>
+        <path fill="#fffcef" d="M92 84h167l-14 62H104Z"/>
+        <rect x="83" y="77" width="185" height="16" rx="7" fill="#fffcef"/>
+        <path d="M126 107l3 25m22-25 2 25m23-25v25m24-25-2 25m26-25-3 25" stroke-width="7"/>
+        <path d="M179 85l47-47" stroke-width="10"/><circle cx="179" cy="85" r="5" fill="#ffc759"/>
+      </g>
+    </svg>
+  </div>
+  <div class="metrics">
+    @for (m of metrics(); track m.label) {
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="m.path"/></svg>
+        <div>{{m.label}}
+          @if (m.value === undefined) { <app-dumbo-loader label="Cargando…" /> }
+          @else if (m.value === null) { <button (click)="refresh.next()">Reintentar</button> }
+          @else { <strong>{{m.value}}</strong> }
+        </div>
+      </article>
+    }
+  </div>
+  <div class="columns">
+    <article>
+      <h2>Accesos rápidos</h2>
+      @for (action of actions; track action.path) {
+        <a [routerLink]="action.path"><div><b>{{action.label}}</b><p>{{action.detail}}</p></div><span aria-hidden="true">→</span></a>
+      }
+    </article>
+    <article>
+      <h2>Productos por categoría</h2>
+      @if (products() === undefined) { <app-dumbo-loader label="Cargando catálogo…" /> }
+      @else if (products() === null) { <button (click)="refresh.next()">Reintentar consulta del catálogo</button> }
+      @else {
+        @for (c of categories(); track c.name) {
+          <div class="bar"><span>{{c.name}}</span><i><i [style.width.%]="100*c.count/categories()[0].count"></i></i><b>{{c.count}}</b></div>
+        } @empty { <p>El catálogo aún no tiene productos.</p> }
+      }
+    </article>
+  </div>
+</section>

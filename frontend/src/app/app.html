@@ -1,3 +1,4 @@
+@if (!management()) {
 <header>
   <div class="header-top">
     <a class="brand" routerLink="/" aria-label="Dumbo Supermercados, inicio">
@@ -39,12 +40,14 @@
   <app-store-navigation />
   <app-decor kind="wave" class="wave wave-top" />
 </header>
-<main>
+}
+<main [class.management]="management()">
   @if (pageLoading()) {
     <div class="page-loading"><app-dumbo-loader size="page" label="Cargando página…" /></div>
   }
   <div [hidden]="pageLoading()"><router-outlet /></div>
 </main>
+@if (!management()) {
 <footer class="footer">
   <app-decor kind="wave" class="wave wave-bottom" />
   <div class="footer-body">
@@ -86,3 +89,4 @@
   </aside>
 }
 <app-product-quick-view />
+}

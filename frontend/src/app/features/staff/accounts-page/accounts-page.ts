@@ -51,6 +51,12 @@ export class AccountsPage {
   protected readonly kind: ManagedKind = inject(ActivatedRoute).snapshot.data['kind'] ?? 'clients';
   protected readonly copy = KIND_COPY[this.kind];
   protected readonly statusLabel = STATUS_LABEL;
+  protected place(event: MouseEvent, panel: HTMLElement) {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    panel.style.left = Math.max(8, Math.min(rect.right - 232, window.innerWidth - 248)) + 'px';
+    panel.style.top = Math.max(8, rect.bottom + 175 > window.innerHeight ? rect.top - 170 : rect.bottom + 6) + 'px';
+  }
+
   protected readonly statusFilters = STATUS_FILTERS;
   protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
 

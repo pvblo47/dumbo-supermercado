@@ -3,6 +3,13 @@
     <a class="btn ghost" routerLink="/gestion/productos/nuevo">Alta manual</a>
   </app-staff-hero>
 
+  <ol class="track" aria-label="Progreso de la importación">
+    @for (label of ['Preparación', 'Validación', 'Confirmación', 'Finalizado']; track label) {
+      <li [class.reached]="$index <= stage()" [attr.aria-current]="$index === stage() ? 'step' : null">
+        <b>{{ $index < stage() || stage() === 3 ? '✓' : $index + 1 }}</b>{{label}}
+      </li>
+    }
+  </ol>
   @if (phase() === 'done') {
     <div class="panel done-panel" role="status">
       <span class="done-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg></span>
@@ -114,6 +121,12 @@
       </div>
     } @else if (report(); as result) {
       <div class="panel result" [class.ok]="result.valid">
+        @if (result.totalRows > 0) {
+          <p class="batch">{{ file()?.name }} · {{ result.totalRows }} filas revisadas</p>
+          @if (result.valid || (!hiddenErrors() && affectedRows() <= result.totalRows)) {
+            <meter min="0" [max]="result.totalRows" [value]="result.valid ? result.totalRows : result.totalRows - affectedRows()" aria-label="Filas sin errores informados"></meter>
+          }
+        }
         @if (result.valid) {
           <div class="result-head">
             <span class="badge ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span>

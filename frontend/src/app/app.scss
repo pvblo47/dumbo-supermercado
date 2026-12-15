@@ -79,3 +79,15 @@ main { flex: 1 0 auto; width: 100%; max-width: 1328px; margin: 26px auto 56px; p
   cursor: pointer;
 }
 .cart-notice a { margin-inline-end: 18px; }
+main.management { margin:0; padding:0; max-width:none; }
+@media(max-width: 650px) {
+  .header-top { padding:12px; gap:6px; flex-wrap:wrap; }
+  .header-actions { gap:4px; margin-left:auto; }
+  .brand-name { font-size:29px; }
+  .brand-sub { font-size:7px; letter-spacing:2px; }
+  .brand { justify-content:center; }
+  .cart-link { padding:0; width:39px; min-height:40px; justify-content:center; }
+  .cart-count { position:absolute; top:-6px; right:-3px; min-width:18px; height:18px; font-size:10px; }
+  .cart-link .cart-label { display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .account-link { padding:0 4px; font-size:12px; }
+}

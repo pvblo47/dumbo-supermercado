@@ -11,7 +11,8 @@ interface StaffLink {
   roles: AccountRole[];
 }
 
-const LINKS: StaffLink[] = [
+export const LINKS: StaffLink[] = [
+  { path: '/gestion', label: 'Resumen', detail: 'Panel de gestión', roles: ['Worker', 'Admin'] },
   { path: '/gestion/clientes', label: 'Clientes', detail: 'Registrar, editar y habilitar cuentas', roles: ['Worker', 'Admin'] },
   { path: '/gestion/trabajadores', label: 'Trabajadores', detail: 'Cuentas del personal', roles: ['Admin'] },
   { path: '/gestion/productos/nuevo', label: 'Nuevo producto', detail: 'Alta manual en el catálogo', roles: ['Worker', 'Admin'] },
