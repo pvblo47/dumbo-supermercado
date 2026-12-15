@@ -9,12 +9,13 @@ import { FavoritesService } from './core/favorites/favorites.service';
 import { ProductQuickView } from './features/products/product-quick-view/product-quick-view';
 import { Decor } from './shared/decor/decor';
 import { DumboLoader } from './shared/dumbo-loader/dumbo-loader';
+import { StaffMenu } from './shared/staff-menu/staff-menu';
 import { prefersReducedMotion } from './shared/motion';
 import { StoreNavigation } from './shared/store-navigation/store-navigation';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Decor, DumboLoader, ProductQuickView, StoreNavigation],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Decor, DumboLoader, ProductQuickView, StaffMenu, StoreNavigation],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

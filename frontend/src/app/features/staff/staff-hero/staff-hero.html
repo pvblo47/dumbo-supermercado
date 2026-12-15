@@ -1,0 +1,39 @@
+@if (look() === 'leaves') {
+  <div class="backdrop" aria-hidden="true">
+    <svg class="waves" viewBox="0 0 1200 600" preserveAspectRatio="none" fill="none">
+      <path d="M0 140c150-50 300 50 450 0s300-50 450 0 220 30 300 12" />
+      <path d="M0 300c150-50 300 50 450 0s300-50 450 0 220 30 300 12" />
+      <path d="M0 460c150-50 300 50 450 0s300-50 450 0 220 30 300 12" />
+    </svg>
+    <app-decor kind="leaf" class="bg-leaf bg-leaf-1" />
+    <app-decor kind="leaf" class="bg-leaf bg-leaf-2" />
+    <app-decor kind="leaf" class="bg-leaf bg-leaf-3" />
+  </div>
+} @else {
+  <div class="backdrop band-glow" aria-hidden="true"></div>
+}
+<header class="hero">
+  @if (look() === 'leaves') {
+    <app-decor kind="blob-b" class="blob" />
+    <app-decor kind="leaf" class="leaf leaf-1" />
+    <app-decor kind="leaf" class="leaf leaf-2" />
+    <app-decor kind="leaf" class="leaf leaf-3" />
+    <span class="ring" aria-hidden="true"></span>
+  } @else {
+    <span class="stripes" aria-hidden="true"></span>
+    <span class="disc" aria-hidden="true"></span>
+    <span class="ring" aria-hidden="true"></span>
+    <app-decor kind="leaf" class="leaf leaf-1" />
+  }
+  <div class="copy">
+    <span class="kicker"><app-decor kind="leaf" class="kicker-leaf" />{{ kicker() }}</span>
+    <h1>
+      {{ title() }}
+      @if (highlight()) {
+        <span class="hl">{{ highlight() }}<app-decor kind="underline" class="underline" /></span>
+      }
+    </h1>
+    @if (lead()) { <p>{{ lead() }}</p> }
+  </div>
+  <div class="actions"><ng-content /></div>
+</header>
