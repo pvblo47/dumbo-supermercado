@@ -9,6 +9,11 @@ export const routes: Routes = [
     title: 'Dumbo Supermercados',
   },
   {
+    path: 'perfil',
+    loadComponent: () => import('./features/account/profile').then(m => m.Profile),
+    title: 'Dumbo · Mi cuenta',
+  },
+  {
     path: 'catalogo',
     loadComponent: () => import('./features/products/product-list/product-list').then(m => m.ProductList),
     title: 'Dumbo · Catálogo',
