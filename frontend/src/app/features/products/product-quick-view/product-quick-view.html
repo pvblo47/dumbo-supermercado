@@ -7,7 +7,7 @@
       </button>
       <div class="media photo-frame">
         @if (item.product.imageUrl) {
-          <img #photo="appFallbackImage" [src]="item.product.imageUrl" [alt]="item.product.name" style="view-transition-name: qv-image" appFallbackImage />
+          <img #photo="appFallbackImage" [src]="item.product.imageUrl" [alt]="item.product.name" appFallbackImage />
           @if (photo.pending()) { <app-dumbo-loader class="photo-wait sk" size="inline" /> }
         } @else {
           <span class="no-image">Sin imagen</span>
