@@ -7,8 +7,18 @@ namespace Dumbo.Api.Tests;
 /// </summary>
 public sealed class UploadProductImagesUseCaseTests
 {
-    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
-    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4];
+    private static readonly byte[] Png = ImageSamples.Create(false);
+    private static readonly byte[] Jpeg = ImageSamples.Create(true);
+
+    [Fact]
+    public async Task Rejects_truncated_images_and_invalid_frames_without_losing_valid_files()
+    {
+        var result = await UploadAsync(new FakeProductImageStore(),
+            Item("broken.png", Png[..16]), Item("short.jpg", Jpeg[..^4]),
+            Item("bad.png", [.. Png[..8], .. Png[^12..]]), Item("ok.jpg", Jpeg));
+        Assert.Equal(3, result.Rejected.Count);
+        Assert.Equal("ok.jpg", Assert.Single(result.Uploaded).FileName);
+    }
 
     private static ImageUploadItem Item(string name, byte[] bytes) =>
         new(name, bytes.Length, () => new MemoryStream(bytes));

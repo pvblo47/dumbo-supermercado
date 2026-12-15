@@ -50,7 +50,7 @@ internal sealed class FileSystemProductImageStore(ProductImageSettings settings)
 
         var root = Path.GetFullPath(settings.RootPath);
         var path = Path.GetFullPath(Path.Combine(root, fileName));
-        if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        if (Path.GetRelativePath(root, path) != fileName)
             throw new ArgumentException("Nombre de imagen no válido.", nameof(fileName));
 
         return path;

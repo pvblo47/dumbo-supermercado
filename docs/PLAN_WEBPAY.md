@@ -28,6 +28,8 @@ Para el usuario `dumbo_app` del notebook, los permisos nuevos del checkout se pu
 GRANT SELECT, INSERT, UPDATE ON purchase_orders TO dumbo_app;
 GRANT SELECT, INSERT ON purchase_order_lines TO dumbo_app;
 GRANT UPDATE (stock) ON products TO dumbo_app;
+-- Quitar productos y vaciar el carrito al confirmar el pago.
+GRANT DELETE ON TABLE public.cart_items TO dumbo_app;
 ```
 
 [Formulario oficial de integración Webpay Plus](https://proyecto-ejemplo-net.transbankdevelopers.cl/webpay-plus/create) · [Referencia oficial de la API REST](https://github.com/TransbankDevelopers/transbank-developers-docs/blob/master/referencia/webpay/README.md)

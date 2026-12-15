@@ -21,7 +21,7 @@ namespace Dumbo.Api.Tests;
 [Collection("PostgreSQL migrations")]
 public sealed class ProductImageEndpointTests
 {
-    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5, 6, 7, 8];
+    private static readonly byte[] Png = ImageSamples.Create(false);
 
     // Test fixture pointing the image directory to a dedicated temporary folder per test.
     private sealed class Env : IAsyncDisposable
@@ -48,7 +48,7 @@ public sealed class ProductImageEndpointTests
                 builder.ConfigureAppConfiguration((_, configuration) =>
                     configuration.AddInMemoryCollection(new Dictionary<string, string?>
                     {
-                        ["ProductImages:Path"] = folder
+                        ["ProductImages:Path"] = folder + Path.DirectorySeparatorChar
                     })));
             return new Env(scenario, folder, factory);
         }
@@ -121,6 +121,13 @@ public sealed class ProductImageEndpointTests
         var catalog = await anonymous.GetFromJsonAsync<JsonElement>("/api/products");
         var listed = catalog.EnumerateArray().Single(item => item.GetProperty("sku").GetString() == sku);
         Assert.Equal(imageUrl, listed.GetProperty("imageUrl").GetString());
+        await env.Factory.DisposeAsync();
+        await using var restarted = await CartEndpointTests.Scenario.StartAsync(builder =>
+            builder.UseSetting("ProductImages:Path", env.Folder));
+        using var reader = restarted.Factory.CreateClient();
+        Assert.Equal(Png, await reader.GetByteArrayAsync(imageUrl));
+        File.Delete(Path.Combine(env.Folder, $"{stem}.png"));
+        Assert.Equal(HttpStatusCode.NotFound, (await reader.GetAsync(imageUrl)).StatusCode);
     }
 
     [PostgresFact]
