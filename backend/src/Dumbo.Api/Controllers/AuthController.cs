@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Dumbo.Api.Contracts;
+using Dumbo.Application.Clients;
+using Dumbo.Domain.Enums;
 using Dumbo.Application.Accounts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -94,6 +96,26 @@ public sealed class AuthController : ControllerBase
     [HttpGet("staff-check")]
     [Authorize(Roles = "Worker,Admin")]
     public IActionResult StaffCheck() => Ok(new { message = "Acceso permitido para personal de la tienda" });
+
+    [HttpDelete("me")]
+    [Authorize(Roles = "Client")]
+    public async Task<IActionResult> DeleteMe(
+        [FromServices] ChangeAccountLifecycleUseCase lifecycle, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue("sub"), out var id))
+            return Unauthorized();
+
+        var result = await lifecycle.ExecuteAsync(id, id, AccountLifecycleAction.Delete,
+            UserRole.Client, cancellationToken);
+        return result.Outcome switch
+        {
+            AccountLifecycleOutcome.Changed => NoContent(),
+            AccountLifecycleOutcome.NotFound => Unauthorized(),
+            AccountLifecycleOutcome.PurchaseInProgress => LoginProblem(409,
+                "La cuenta tiene una compra en curso", "PURCHASE_IN_PROGRESS"),
+            _ => LoginProblem(409, "La cuenta cambió. Vuelve a revisarla.", "ACCOUNT_CHANGED")
+        };
+    }
 
     // Sign-in error response: places the exact SRS message in "title" and the error code in "code".
     private static ObjectResult LoginProblem(int status, string message, string code)

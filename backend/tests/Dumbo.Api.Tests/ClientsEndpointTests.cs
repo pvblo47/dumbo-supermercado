@@ -110,6 +110,32 @@ public sealed class ClientsEndpointTests
     private static async Task<JsonElement> JsonAsync(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>();
 
+    [Fact]
+    public async Task Delete_me_uses_only_the_session_and_revokes_access()
+    {
+        using var env = new Env();
+        var owner = env.AddUser("owner@example.com", UserRole.Client, UserStatus.Active);
+        var other = env.AddUser("other@example.com", UserRole.Client, UserStatus.Active);
+        using var client = await env.SignInAsync(owner.Email);
+        var response = await client.DeleteAsync($"/api/auth/me?id={other.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(UserStatus.Deleted, owner.Status);
+        Assert.Equal(UserStatus.Active, other.Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Worker)]
+    public async Task Staff_cannot_delete_their_own_accounts(UserRole role)
+    {
+        using var env = new Env();
+        var user = env.AddUser("staff@example.com", role, UserStatus.Active);
+        using var client = await env.SignInAsync(user.Email);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(UserStatus.Active, user.Status);
+    }
+
     // Manual provisioning and activation
 
     [Fact]
