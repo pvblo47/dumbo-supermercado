@@ -6,6 +6,9 @@
       <span class="brand-sub">SUPERMERCADOS</span>
     </a>
     <div class="header-actions">
+      @if (session.current()?.account?.role === 'Client') {
+        <a class="account-link" routerLink="/perfil">Mi cuenta</a>
+      }
     @if (session.current()) {
       <app-staff-menu />
       <button type="button" class="account-link sign-out" (click)="session.signOut()">Cerrar sesión</button>
