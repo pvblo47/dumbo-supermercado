@@ -17,7 +17,7 @@
 .steps li.on::after { transform: none; }
 
 .stack { display: grid; gap: 16px; }
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row { display: grid; align-items:start; grid-template-columns: 1fr 1fr; gap: 12px; }
 .field { display: grid; gap: 6px; min-width: 0; }
 .field > span { font-size: 13px; font-weight: 700; color: var(--ink); }
 .field > span small { color: var(--muted); font-weight: 400; }

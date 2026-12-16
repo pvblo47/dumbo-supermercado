@@ -40,6 +40,9 @@ export class ProductImportPage {
   private running?: Subscription;
   private imageRun?: Subscription;
 
+  protected readonly stage = computed(() => this.phase() === 'done' ? 3 :
+    this.report()?.valid ? 2 : this.file() ? 1 : 0);
+
   protected readonly rowLabel = ROW_LABEL;
   protected readonly downloading = signal<TemplateFormat | null>(null);
   protected readonly templateError = signal('');

@@ -138,7 +138,7 @@
         </div>
         <ul class="economicos-grid" role="list">
           @for (product of economicos(); track product.id; let i = $index) {
-            <li class="eco-card" data-qv-card appReveal [style.--i]="i">
+            <li class="eco-card" appReveal [style.--i]="i">
               <div class="eco-media photo-frame">
                 @if (product.imageUrl) {
                   <img #photo="appFallbackImage" [src]="product.imageUrl" [alt]="product.name" loading="lazy" appFallbackImage />

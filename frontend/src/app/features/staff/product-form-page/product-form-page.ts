@@ -139,6 +139,15 @@ export class ProductFormPage {
   protected pickImage(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
+    this.uploadImage(file);
+  }
+
+  protected dropImage(event: DragEvent) {
+    event.preventDefault();
+    this.uploadImage(event.dataTransfer?.files[0]);
+  }
+
+  private uploadImage(file?: File) {
     if (!file || this.uploading()) return;
     this.imageError.set('');
     this.clearServerError('imageUrl');

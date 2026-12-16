@@ -41,11 +41,11 @@ export class LoginPage {
     const { email, password } = this.form.getRawValue();
 
     this.session.login(email.trim(), password).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: account => {
         const destination = this.route.snapshot.queryParamMap.get('volver');
         // Solo rutas internas de la tienda. El carrito nunca se modifica al volver del login.
         const safe = destination && /^\/(?:catalogo(?:\/producto\/[0-9]+)?|carrito|favoritos|gestion\/(?:clientes|trabajadores|productos\/(?:nuevo|carga-masiva))|compra\/(?:revision|confirmacion\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}))(?:\?|$)/i.test(destination)
-          ? destination : '/catalogo';
+          ? destination : (account?.role === 'Admin' || account?.role === 'Worker' ? '/gestion' : '/catalogo');
         void this.router.navigateByUrl(safe).finally(() => this.sending.set(false));
       },
       error: error => {

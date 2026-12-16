@@ -15,7 +15,7 @@
     <label class="search">
       <span class="sr-only">Buscar {{ copy.plural }}</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      <input #searchBox type="search" maxlength="100" placeholder="Buscar por nombre, correo o teléfono" (input)="onSearch(searchBox.value)" />
+      <input #searchBox type="search" maxlength="100" placeholder="Nombre, correo o teléfono" (input)="onSearch(searchBox.value)" />
     </label>
     @if (!deleted()) {
       <div class="chips" appSlidingChips role="group" aria-label="Filtrar por estado">
@@ -83,7 +83,7 @@
               <th scope="col">Nombre</th>
               <th scope="col">Teléfono</th>
               <th scope="col">Estado</th>
-              <th scope="col"><span class="sr-only">Acciones</span></th>
+              <th scope="col"><span>Acciones</span></th>
             </tr>
           </thead>
           <tbody>
@@ -109,6 +109,9 @@
                     <button type="button" class="btn small" (click)="act(account, 'restore')">Restaurar</button>
                   } @else {
                     <button type="button" class="btn small ghost" (click)="edit(account)">Editar</button>
+                    <button type="button" class="icon-btn more" (click)="place($event, operations)" [attr.aria-label]="'Más acciones para ' + account.firstName" [attr.popovertarget]="'actions-' + account.id">•••</button>
+                    <div class="operations" popover="auto" [id]="'actions-' + account.id" #operations (click)="operations.hidePopover()">
+                    <strong>{{account.firstName}} {{account.lastName}}</strong>
                     @switch (account.status) {
                       @case ('PendingActivation') {
                         <button type="button" class="btn small" [disabled]="resending() === account.id" (click)="resend(account)">
@@ -122,9 +125,10 @@
                         <button type="button" class="btn small" (click)="act(account, 'enable')">Habilitar</button>
                       }
                     }
-                    <button type="button" class="icon-btn" [attr.aria-label]="'Eliminar a ' + account.firstName + ' ' + account.lastName" title="Eliminar" (click)="act(account, 'delete')">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                    <button type="button" class="icon-btn remove" [attr.aria-label]="'Eliminar a ' + account.firstName + ' ' + account.lastName" title="Eliminar" (click)="act(account, 'delete')">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg> Eliminar cuenta
                     </button>
+                    </div>
                   }
                 </td>
               </tr>

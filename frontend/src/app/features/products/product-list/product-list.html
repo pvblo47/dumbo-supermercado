@@ -152,7 +152,7 @@
     @case ('ready') {
       <ul class="grid content-in" role="list">
         @for (product of pagedProducts(); track product.id; let i = $index) {
-          <li class="card" data-qv-card [appReveal]="i < pageSize" [class.appended]="i >= pageSize" [class.is-out]="product.stock <= 0" [style.--i]="i" [style.view-transition-name]="i < namedCards ? 'product-' + product.id : null">
+          <li class="card" [appReveal]="i < pageSize" [class.appended]="i >= pageSize" [class.is-out]="product.stock <= 0" [style.--i]="i" [style.view-transition-name]="i < namedCards ? 'product-' + product.id : null">
             <app-favorite-button class="card-fav" [product]="product" />
             <div class="media photo-frame">
               @if (product.imageUrl) {

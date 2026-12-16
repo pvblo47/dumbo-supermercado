@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map, of, switchMap, timer } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map, of, switchMap, timer } from 'rxjs';
 import { SessionService } from './core/auth/session.service';
 import { CartService } from './core/cart/cart.service';
 import { FavoritesService } from './core/favorites/favorites.service';
@@ -21,6 +21,11 @@ import { StoreNavigation } from './shared/store-navigation/store-navigation';
 })
 export class App {
   private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router);
+  protected readonly management = toSignal(this.router.events.pipe(
+    filter(event => event instanceof NavigationEnd),
+    map(event => /^\/gestion(?:[/?#]|$)/.test(event.urlAfterRedirects)),
+  ), { initialValue: this.router.url.startsWith('/gestion') });
   protected readonly cart = inject(CartService);
   protected readonly session = inject(SessionService);
   protected readonly favorites = inject(FavoritesService);

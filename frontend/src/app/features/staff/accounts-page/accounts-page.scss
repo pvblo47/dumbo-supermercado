@@ -17,3 +17,11 @@
   .row-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; text-align: left; }
   .row-actions > * + * { margin-left: 0; }
 }
+th:last-child { text-align:right }
+.more { color:var(--green); background:var(--paper); letter-spacing:1px }
+.operations { position:fixed; margin:0; width:min(232px,90vw); padding:10px; border-radius:16px; border:1px solid var(--line); box-shadow:var(--shadow-lift); text-align:left; max-height:90dvh; overflow:auto }
+.operations strong { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:13px; padding:8px }
+.operations button.btn,.operations .remove { width:100%; margin-top:5px; min-height:39px; font-weight:bold; font-size:13px }
+.operations .remove { display:flex; justify-content:center; gap:7px; border-radius:20px; color:#a63d2f; background:#fff2ef }
+.who > span:last-child {min-width:0;overflow-wrap:anywhere}
+@media(max-width:450px){ tr{grid-template-columns:minmax(0,1fr);gap:10px} }
