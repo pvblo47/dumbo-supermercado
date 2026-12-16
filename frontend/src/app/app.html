@@ -9,6 +9,7 @@
         <a class="account-link" routerLink="/perfil">Mi cuenta</a>
       }
     @if (session.current()) {
+      <app-staff-menu />
       <button type="button" class="account-link sign-out" (click)="session.signOut()">Cerrar sesión</button>
     } @else if (session.restoring()) {
       <span class="account-link" role="status"><app-dumbo-loader /><span class="sr-only">Comprobando sesión…</span></span>

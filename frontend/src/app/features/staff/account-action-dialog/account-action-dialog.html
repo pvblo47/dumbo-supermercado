@@ -1,0 +1,38 @@
+<dialog #dialog class="sheet narrow" aria-labelledby="action-title" (cancel)="close($event)">
+  @if (account(); as account) {
+    <ol class="steps" aria-label="Pasos">
+      <li [class.on]="step() === 'review'" [attr.aria-current]="step() === 'review' ? 'step' : null">Revisar cuenta</li>
+      <li [class.on]="step() === 'confirm'" [attr.aria-current]="step() === 'confirm' ? 'step' : null">Confirmación final</li>
+    </ol>
+    <h2 id="action-title" tabindex="-1" class="capitalize">{{ copy.verb }} cuenta</h2>
+    @if (problem()) { <p class="alert" role="alert">{{ problem() }}</p> }
+    <dl class="review-data">
+      <div><dt>{{ kindCopy.singular }}</dt><dd>{{ account.firstName }} {{ account.lastName }}</dd></div>
+      <div><dt>Correo electrónico</dt><dd>{{ account.email }}</dd></div>
+      <div><dt>Teléfono</dt><dd>{{ account.phone }}</dd></div>
+      <div><dt>Estado actual</dt><dd><span class="status" [attr.data-status]="account.status">{{ statusLabel[account.status] }}</span></dd></div>
+    </dl>
+    <div class="effects" [class.danger]="action() === 'delete' || action() === 'disable'">
+      <p>Qué va a pasar</p>
+      <ul>
+        @for (effect of copy.effects(kindCopy.singular); track effect) { <li>{{ effect }}</li> }
+      </ul>
+    </div>
+    @if (step() === 'review') {
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" (click)="close()">Cancelar</button>
+        <button type="button" class="btn primary" (click)="confirmData()">Confirmar datos</button>
+      </div>
+    } @else {
+      <div class="final" role="alertdialog" aria-labelledby="action-final">
+        <p id="action-final" class="final-title">¿Está seguro que desea {{ copy.verb }} la cuenta de {{ account.firstName }} {{ account.lastName }}?</p>
+        <div class="sheet-actions">
+          <button id="action-cancel" type="button" class="btn ghost" [disabled]="sending()" (click)="close()">Cancelar</button>
+          <button type="button" class="btn" [class.danger]="action() === 'delete' || action() === 'disable'" [class.primary]="action() === 'enable' || action() === 'restore'" [disabled]="sending()" (click)="apply()">
+            @if (sending()) { <app-dumbo-loader /> {{ copy.working }} } @else { {{ copy.button }} }
+          </button>
+        </div>
+      </div>
+    }
+  }
+</dialog>

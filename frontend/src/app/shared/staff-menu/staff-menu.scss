@@ -1,0 +1,39 @@
+:host { position: relative; display: inline-flex; }
+.toggle {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--mint-deep); border-radius: 999px; background: white;
+  color: var(--green); font: 700 13px Arial, sans-serif; cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.toggle:hover { border-color: var(--sage); background: var(--mint); }
+.toggle[aria-expanded='true'] { border-color: var(--green); background: var(--green); color: white; }
+.toggle svg { flex: none; width: 17px; height: 17px; }
+.chevron { transition: transform 240ms var(--ease-out); }
+.toggle[aria-expanded='true'] .chevron { transform: rotate(180deg); }
+.panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; width: 290px; padding: 10px;
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--paper);
+  box-shadow: 0 16px 42px rgb(14 58 40 / 18%); animation: menu-in 220ms var(--ease-out) both;
+}
+.panel[hidden] { display: none; }
+.who { margin: 4px 8px 10px; color: var(--muted); font-size: 12px; font-weight: 700; }
+ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+a {
+  display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--cream); color: var(--forest); text-decoration: none; transition: background 200ms ease, border-color 200ms ease;
+}
+a:hover { border-color: var(--sage); background: var(--mint); }
+a.active { border-color: var(--green); background: var(--mint); }
+a strong { font-size: 14px; }
+a span { color: var(--muted); font-size: 12px; }
+:focus-visible { outline: 3px solid #b16d2f; outline-offset: 3px; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (max-width: 540px) {
+  .label, .chevron { display: none; }
+  .toggle { padding: 0 12px; }
+  .panel { position: fixed; top: 76px; right: 12px; left: 12px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle, .chevron, a { transition: none; }
+  .panel { animation: none; }
+}

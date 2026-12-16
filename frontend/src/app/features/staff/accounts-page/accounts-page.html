@@ -1,0 +1,148 @@
+<section class="staff-page">
+  <app-staff-hero kicker="GESTIÓN" title="Gestión de" [highlight]="copy.plural" [lead]="copy.lead" [look]="kind === 'workers' ? 'band' : 'leaves'">
+    <button type="button" class="btn primary" (click)="create()">
+      <svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      Registrar {{ copy.singular }}
+    </button>
+  </app-staff-hero>
+
+  <div class="tabs" role="group" aria-label="Cuentas a mostrar">
+    <button type="button" [class.on]="!deleted()" [attr.aria-pressed]="!deleted()" (click)="showDeleted(false)">Vigentes</button>
+    <button type="button" [class.on]="deleted()" [attr.aria-pressed]="deleted()" (click)="showDeleted(true)">Eliminados</button>
+  </div>
+
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Buscar {{ copy.plural }}</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input #searchBox type="search" maxlength="100" placeholder="Buscar por nombre, correo o teléfono" (input)="onSearch(searchBox.value)" />
+    </label>
+    @if (!deleted()) {
+      <div class="chips" appSlidingChips role="group" aria-label="Filtrar por estado">
+        @for (filter of statusFilters; track filter.label) {
+          <button type="button" class="chip" [class.on]="status() === filter.value" [attr.aria-pressed]="status() === filter.value" (click)="selectStatus(filter.value)">{{ filter.label }}</button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (notice()) {
+    <p class="notice" role="status">
+      {{ notice() }}
+      <button type="button" class="link" (click)="notice.set('')">Cerrar</button>
+    </p>
+  }
+
+  @if (failure()) {
+    <div class="message error" role="alert">
+      <h2>No pudimos cargar el listado</h2>
+      <p>{{ failure() }}</p>
+      <button type="button" class="primary" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (!result()) {
+    <div class="table-card" aria-busy="true">
+      <span class="sr-only" role="status">Cargando {{ copy.plural }}…</span>
+      @for (row of skeletonRows; track row) {
+        <div class="sk-row">
+          <span class="sk" style="width: 34%; height: 14px"></span>
+          <span class="sk" style="width: 18%; height: 14px"></span>
+          <span class="sk" style="width: 14%; height: 22px; border-radius: 999px"></span>
+          <span class="sk" style="width: 20%; height: 30px; border-radius: 999px"></span>
+        </div>
+      }
+    </div>
+  } @else if (result(); as page) {
+    <div class="summary">
+      <p>
+        @if (page.total === 0) { Sin resultados }
+        @else { {{ page.total }} {{ page.total === 1 ? copy.singular : copy.plural }}{{ deleted() ? (page.total === 1 ? ' eliminado' : ' eliminados') : '' }} }
+      </p>
+      @if (busy()) { <app-dumbo-loader label="Actualizando…" /> }
+    </div>
+
+    @if (page.items.length === 0) {
+      <div class="message empty">
+        @if (filtered()) {
+          <h2>No encontramos {{ copy.plural }} con esos filtros</h2>
+          <p>Prueba con otro nombre o correo, o quita el filtro de estado.</p>
+          <button type="button" class="secondary" (click)="clearFilters(searchBox)">Quitar filtros</button>
+        } @else if (deleted()) {
+          <h2>No hay {{ copy.plural }} eliminados</h2>
+          <p>Las cuentas que elimines aparecerán aquí y podrás restaurarlas.</p>
+        } @else {
+          <h2>Aún no hay {{ copy.plural }}</h2>
+          <p>Registra el primero para que reciba su enlace de activación.</p>
+          <button type="button" class="primary" (click)="create()">Registrar {{ copy.singular }}</button>
+        }
+      </div>
+    } @else {
+      <div class="table-card" [class.dim]="busy()">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nombre</th>
+              <th scope="col">Teléfono</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (account of page.items; track account.id) {
+              <tr>
+                <td class="who-cell">
+                  <div class="who">
+                    <span class="avatar" aria-hidden="true">{{ account.firstName.charAt(0) }}{{ account.lastName.charAt(0) }}</span>
+                    <span>
+                      <strong>{{ account.firstName }} {{ account.lastName }}</strong>
+                      <small>{{ account.email }}</small>
+                    </span>
+                  </div>
+                </td>
+                <td class="phone" data-label="Teléfono">{{ account.phone }}</td>
+                <td data-label="Estado">
+                  @for (status of [account.status]; track status) {
+                    <span class="status" [class.pop]="account.id === lastActed()" [attr.data-status]="status">{{ statusLabel[status] }}</span>
+                  }
+                </td>
+                <td class="row-actions">
+                  @if (deleted()) {
+                    <button type="button" class="btn small" (click)="act(account, 'restore')">Restaurar</button>
+                  } @else {
+                    <button type="button" class="btn small ghost" (click)="edit(account)">Editar</button>
+                    @switch (account.status) {
+                      @case ('PendingActivation') {
+                        <button type="button" class="btn small" [disabled]="resending() === account.id" (click)="resend(account)">
+                          @if (resending() === account.id) { <app-dumbo-loader /> Enviando… } @else { Reenviar enlace }
+                        </button>
+                      }
+                      @case ('Active') {
+                        <button type="button" class="btn small warn" (click)="act(account, 'disable')">Deshabilitar</button>
+                      }
+                      @case ('Disabled') {
+                        <button type="button" class="btn small" (click)="act(account, 'enable')">Habilitar</button>
+                      }
+                    }
+                    <button type="button" class="icon-btn" [attr.aria-label]="'Eliminar a ' + account.firstName + ' ' + account.lastName" title="Eliminar" (click)="act(account, 'delete')">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <nav class="pager" aria-label="Páginas">
+          <button type="button" class="btn small ghost" [disabled]="page.page <= 1 || busy()" (click)="goTo(page.page - 1)">Anterior</button>
+          <span>Página {{ page.page }} de {{ totalPages() }}</span>
+          <button type="button" class="btn small ghost" [disabled]="page.page >= totalPages() || busy()" (click)="goTo(page.page + 1)">Siguiente</button>
+        </nav>
+      }
+    }
+  }
+</section>
+
+<app-account-editor [kind]="kind" (saved)="saved($event)" />
+<app-account-action-dialog [kind]="kind" (applied)="applied($event)" />
