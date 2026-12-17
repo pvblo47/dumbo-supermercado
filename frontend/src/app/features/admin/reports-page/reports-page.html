@@ -1,0 +1,286 @@
+<section class="staff-page">
+  <header class="banner">
+    <div class="banner-copy">
+      <small>Análisis · Administración</small>
+      <h1>Reportes de ventas e inventario</h1>
+      <p>Ventas pagadas, productos más vendidos y stock disponible a partir del último corte consolidado.</p>
+      <div class="freshness" [class.stale]="failure() || (report() && !cutoff())">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+        <div>
+          <span>Datos al</span>
+          @if (cutoff(); as cut) {
+            <strong>{{ cut.date }}, {{ cut.time }}</strong>
+          } @else if (failure()) {
+            <strong>No disponible</strong>
+          } @else if (report()) {
+            <strong>Sin corte publicado</strong>
+          } @else {
+            <span class="sk light" style="width: 150px; height: 16px; margin-top: 3px"></span>
+          }
+        </div>
+      </div>
+    </div>
+    <svg class="banner-art" viewBox="0 0 330 156" preserveAspectRatio="xMaxYMax meet" fill="none" aria-hidden="true">
+      <circle cx="196" cy="160" r="146" fill="#c6e36b" />
+      <path d="M0 132Q52 92 104 126T224 104T330 90V156H0Z" fill="#96c88a" />
+      <g stroke="#114431" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="112" y="22" width="150" height="112" rx="12" fill="#fffcef" />
+        <path d="M128 40h52" />
+        <path d="M128 114h118" stroke-width="2" />
+        <rect class="art-bar" style="--d: 0" x="134" y="80" width="18" height="34" rx="4" fill="#81c2d0" />
+        <rect class="art-bar" style="--d: 1" x="162" y="64" width="18" height="50" rx="4" fill="#ffc759" />
+        <rect class="art-bar" style="--d: 2" x="190" y="72" width="18" height="42" rx="4" fill="#fc784d" />
+        <rect class="art-bar" style="--d: 3" x="218" y="48" width="18" height="66" rx="4" fill="#258354" />
+        <path class="art-line" d="M138 70 168 54 198 62 230 36" stroke="#114431" stroke-width="3" />
+        <circle cx="230" cy="36" r="5" fill="#c6e36b" />
+        <path fill="#258354" d="M262 120Q250 74 282 62Q296 72 284 94Q306 62 322 82Q310 104 292 108Q318 100 318 116Q300 132 262 120Z" />
+        <path d="M266 114l32-38m-32 38 14-36" stroke-width="2.5" />
+        <path fill="#ffc759" d="M74 134 52 90Q42 70 58 66Q68 64 76 80L96 126Z" />
+        <path d="M54 88l9-8m2 20 9-8m2 20 9-8" stroke-width="2.5" />
+      </g>
+    </svg>
+  </header>
+
+  <div class="filters" role="group" aria-label="Filtros del reporte">
+    <div class="chips" appSlidingChips role="group" aria-label="Período">
+      @for (option of presets; track option.value) {
+        <button type="button" class="chip" [class.on]="preset() === option.value" [attr.aria-pressed]="preset() === option.value" (click)="selectPreset(option.value)">{{ option.label }}</button>
+      }
+    </div>
+    @if (preset() === 'custom') {
+      <div class="dates">
+        <label class="field compact">
+          <span>Desde</span>
+          <input type="date" [value]="from()" [max]="maxDate" [attr.aria-invalid]="rangeError() ? 'true' : null" (change)="changeDate('from', $any($event.target).value)" />
+        </label>
+        <label class="field compact">
+          <span>Hasta</span>
+          <input type="date" [value]="to()" [max]="maxDate" [attr.aria-invalid]="rangeError() ? 'true' : null" (change)="changeDate('to', $any($event.target).value)" />
+        </label>
+      </div>
+    }
+    <label class="field compact category">
+      <span>Categoría</span>
+      <select (change)="selectCategory($any($event.target).value)">
+        <option value="" [selected]="!category()">Todas las categorías</option>
+        @for (name of categoryOptions(); track name) {
+          <option [value]="name" [selected]="name === category()">{{ name }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  @if (rangeError()) {
+    <p class="range-error" role="alert">{{ rangeError() }}</p>
+  }
+
+  @if (failure()) {
+    <div class="message error" role="alert">
+      <h2>No pudimos cargar los reportes</h2>
+      <p>{{ failure() }}</p>
+      <button type="button" class="primary" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (!report()) {
+    <div aria-busy="true">
+      <span class="sr-only" role="status">Cargando reportes…</span>
+      <div class="kpis">
+        @for (tile of [1, 2, 3, 4]; track tile) {
+          <div class="kpi">
+            <span class="sk" style="width: 46%; height: 12px"></span>
+            <span class="sk" style="width: 70%; height: 28px; margin-top: 12px"></span>
+          </div>
+        }
+      </div>
+      <div class="card">
+        <span class="sk" style="width: 30%; height: 18px"></span>
+        <div class="sk-bars">
+          @for (height of skeletonBars; track $index) {
+            <span class="sk" [style.height.%]="height"></span>
+          }
+        </div>
+      </div>
+      <div class="grid-2">
+        @for (card of [1, 2]; track card) {
+          <div class="card">
+            <span class="sk" style="width: 40%; height: 18px; margin-bottom: 18px"></span>
+            @for (row of [1, 2, 3, 4, 5]; track row) {
+              <span class="sk" [style.width.%]="90 - row * 12" style="height: 14px; margin-top: 16px"></span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (report(); as data) {
+    @if (!cutoff()) {
+      <div class="message empty">
+        <h2>Todavía no hay datos consolidados</h2>
+        <p>Los reportes aparecerán cuando se publique el primer corte de ventas e inventario.</p>
+        <button type="button" class="secondary" (click)="load()">Volver a consultar</button>
+      </div>
+    } @else {
+      <div class="summary">
+        <p>{{ periodLabel() }}{{ category() ? ' · ' + category() : '' }}</p>
+        @if (busy()) { <app-dumbo-loader label="Actualizando…" /> }
+      </div>
+
+      <div class="content" [class.dim]="busy()">
+        @if (summary(); as totals) {
+          <div class="kpis">
+            <div class="kpi" data-tone="lime">
+              <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3z M3 11h18 M7 15h3" /></svg></span>
+              <span class="kpi-label">Ventas</span>
+              <strong><span class="sr-only">{{ price(totals.ventas) }}</span><span [appCountUp]="totals.ventas" [format]="money"></span></strong>
+            </div>
+            <div class="kpi" data-tone="mint">
+              <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l-1 16H6z M9 8a3 3 0 0 0 6 0" /></svg></span>
+              <span class="kpi-label">Pedidos pagados</span>
+              <strong><span class="sr-only">{{ integer(totals.pedidos) }}</span><span [appCountUp]="totals.pedidos" [format]="integer"></span></strong>
+            </div>
+            <div class="kpi" data-tone="sun">
+              <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6 M9 16h3" /></svg></span>
+              <span class="kpi-label">Ticket promedio</span>
+              <strong><span class="sr-only">{{ price(totals.ticketPromedio) }}</span><span [appCountUp]="totals.ticketPromedio" [format]="money"></span></strong>
+            </div>
+            <div class="kpi" data-tone="sky">
+              <span class="kpi-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z M3 7v10l9 4 9-4V7 M12 11v10" /></svg></span>
+              <span class="kpi-label">Unidades por pedido</span>
+              <strong><span class="sr-only">{{ decimal(totals.unidadesPromedio) }}</span><span [appCountUp]="totals.unidadesPromedio" [format]="decimal"></span></strong>
+            </div>
+          </div>
+
+          @if (data.summary.filasInvalidasDelCorte > 0) {
+            <p class="exclusions">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" /></svg>
+              <span>
+                <strong>{{ integer(data.summary.filasInvalidasDelCorte) }} {{ data.summary.filasInvalidasDelCorte === 1 ? 'línea de venta descartada' : 'líneas de venta descartadas' }}</strong>
+                en este corte por datos faltantes o erróneos. Sus pedidos no se suman a los totales ni a los rankings.
+              </span>
+            </p>
+          }
+
+          <article class="card">
+            <header class="card-head">
+              <span class="head-icon" data-tone="mint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5" /></svg></span>
+              <div>
+                <h2>Pedidos por día</h2>
+                <p>Pedidos pagados de cada día del período</p>
+              </div>
+            </header>
+            <div class="chart" role="img" [attr.aria-label]="'Pedidos pagados por día, ' + periodLabel() + '. Detalle en la tabla siguiente.'" (mouseleave)="hovered.set(null)">
+              <div class="y-axis" aria-hidden="true">
+                @for (tick of ordersChart().ticks; track tick.bottom) {
+                  <span class="tick" [style.bottom.%]="tick.bottom"><em>{{ tick.label }}</em></span>
+                }
+              </div>
+              <div class="plot" [class.dense]="ordersChart().bars.length > 45">
+                @for (bar of ordersChart().bars; track bar.dia; let i = $index) {
+                  <div class="col" [class.on]="hovered() === i" [style.--i]="i" (mouseenter)="hovered.set(i)">
+                    <span class="bar" [style.height.%]="bar.height"></span>
+                    @if (bar.label) { <span class="x-label" [class.alt]="bar.alt" aria-hidden="true">{{ bar.label }}</span> }
+                  </div>
+                }
+                @if (tooltip(); as tip) {
+                  <div class="tooltip" [style.left.%]="tip.left" aria-hidden="true">
+                    <span class="capitalize">{{ tip.title }}</span>
+                    <strong>{{ tip.pedidos }} {{ tip.pedidos === 1 ? 'pedido' : 'pedidos' }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+            <details class="as-table">
+              <summary>Ver como tabla</summary>
+              <div class="table-scroll">
+                <table>
+                  <thead><tr><th scope="col">Día</th><th scope="col" class="num">Pedidos</th></tr></thead>
+                  <tbody>
+                    @for (bar of ordersChart().bars; track bar.dia) {
+                      <tr><td class="capitalize">{{ bar.title }}</td><td class="num">{{ bar.pedidos }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </article>
+
+          <div class="grid-2">
+            <article class="card">
+              <header class="card-head">
+                <span class="head-icon" data-tone="lime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10" /></svg></span>
+                <div>
+                  <h2>Productos más vendidos</h2>
+                  <p>Unidades vendidas, con productos equivalentes agrupados</p>
+                </div>
+              </header>
+              <ol class="hbars">
+                @for (product of products(); track product.productoId; let i = $index) {
+                  <li [style.--i]="i">
+                    <div class="hbar-label"><strong>{{ product.nombre }}</strong></div>
+                    <div class="hbar-track"><span [style.width.%]="product.width"></span></div>
+                    <span class="hbar-value">{{ integer(product.unidades) }} un.</span>
+                  </li>
+                }
+              </ol>
+            </article>
+
+            <article class="card filled">
+              <header class="card-head">
+                <span class="head-icon" data-tone="sun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" /></svg></span>
+                <div>
+                  <h2>Categorías más vendidas</h2>
+                  <p>Las {{ categories().length }} con más unidades en el período</p>
+                </div>
+              </header>
+              <ol class="hbars">
+                @for (item of categories(); track item.categoria; let i = $index) {
+                  <li [style.--i]="i">
+                    <div class="hbar-label"><strong>{{ item.categoria }}</strong></div>
+                    <div class="hbar-track"><span [style.width.%]="item.width"></span></div>
+                    <span class="hbar-value">{{ integer(item.unidades) }} un.</span>
+                  </li>
+                }
+              </ol>
+            </article>
+          </div>
+        } @else {
+          <div class="message empty">
+            <h2>{{ data.summary.mensaje || 'Sin datos para el período seleccionado' }}</h2>
+            <p>No hay ventas válidas{{ category() ? ' de ' + category() : '' }} en ese período. Prueba con otras fechas o categoría.</p>
+            <button type="button" class="secondary" (click)="showLast30()">Ver últimos 30 días</button>
+          </div>
+        }
+
+        <article class="card stock-card">
+          <header class="card-head">
+            <span class="head-icon" data-tone="sky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h8v10H3z M13 4h8v16h-8z M6 14h2 M16 8h2 M16 12h2" /></svg></span>
+            <div>
+              <h2>Stock disponible por categoría</h2>
+              <p>
+                Existencias al corte del {{ cutoff()?.date }}, separadas por unidad de medida
+                @if (data.stock.filasInvalidasDelCorte > 0) { · <span class="low">{{ integer(data.stock.filasInvalidasDelCorte) }} {{ data.stock.filasInvalidasDelCorte === 1 ? 'fila descartada' : 'filas descartadas' }}</span> }
+              </p>
+            </div>
+          </header>
+          @if (stock().length === 0) {
+            <p class="card-empty">Sin datos de inventario{{ category() ? ' para ' + category() : '' }}.</p>
+          } @else {
+            <div class="stock-groups">
+              @for (group of stock(); track group.categoria; let i = $index) {
+                <section [style.--i]="i">
+                  <h3>{{ group.categoria }}</h3>
+                  <ul class="hbars">
+                    @for (row of group.units; track row.unidad) {
+                      <li>
+                        <div class="hbar-label"><small>{{ row.unidad }}</small></div>
+                        <div class="hbar-track"><span [style.width.%]="row.width"></span></div>
+                        <span class="hbar-value">{{ decimal(row.stock) }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            </div>
+          }
+        </article>
+      </div>
+    }
+  }
+</section>

@@ -17,6 +17,7 @@ export const LINKS: StaffLink[] = [
   { path: '/gestion/trabajadores', label: 'Trabajadores', detail: 'Cuentas del personal', roles: ['Admin'] },
   { path: '/gestion/productos/nuevo', label: 'Nuevo producto', detail: 'Alta manual en el catálogo', roles: ['Worker', 'Admin'] },
   { path: '/gestion/productos/carga-masiva', label: 'Carga masiva', detail: 'Importar productos desde Excel o CSV', roles: ['Worker', 'Admin'] },
+  { path: '/admin/reportes', label: 'Reportes', detail: 'Ventas, productos más vendidos y stock', roles: ['Admin'] },
 ];
 
 @Component({
