@@ -1,6 +1,6 @@
 # RF-008 · Contrato de lectura propuesto
 
-Pablo implementa la API y prepara las migraciones. Gustavo y Juan deben confirmar la forma de los cortes antes de crear tablas. Alonso puede integrar las respuestas siguientes en el panel.
+Las tablas y el worker se describen en [deploy/reportes](../deploy/reportes/README.md). Alonso puede integrar las respuestas siguientes en el panel.
 
 ## Panel de administración
 
@@ -53,4 +53,4 @@ Configurar `REPORTS_CONNECTION_STRING` en Compose o `ConnectionStrings__Reports`
 - `reportes.ventas_linea(corte_id, pedido_id, dia, producto_id, nombre, categoria, unidades, importe)` expone el histórico completo del corte, una fila por línea de pedido pagado válido. `pedido_id` es UUID. Día local de Chile como date, producto_id entero canónico (menor ID del grupo equivalente), nombre normalizado, unidades enteras e importe numérico histórico de la línea. Un pedido tiene un único día de pago.
 - `reportes.stock_categoria(corte_id, categoria, unidad, stock)` expone el inventario correspondiente al corte, sin sumar existencias de días diferentes.
 
-El worker debe informar exclusiones y conciliar importes contra el origen según la [ERS](ERS.md#rf-008). Quedan pendientes el modelo definitivo, las reglas de equivalencia, la clasificación histórica por categoría y el alcance de la conciliación con filtros. Esta versión de la API no presupone columnas de conciliación ni calcula utilidades.
+El worker debe informar exclusiones y conciliar importes contra el origen según la [ERS](ERS.md#rf-008). Las equivalencias se registran a mano en `reportes.equivalencias`. La categoría es la actual del catálogo, porque el pedido no guarda la histórica. Queda pendiente el alcance de la conciliación con filtros. Esta versión de la API no presupone columnas de conciliación ni calcula utilidades.

@@ -9,6 +9,7 @@ namespace Dumbo.Api.Tests;
 
 public sealed class ReportConsolidationTests
 {
+    private static readonly Dictionary<int, int> NoEquivalences = [];
     private static readonly DateTime Noon = Utc("2026-12-12T15:00");
 
     [Fact]
@@ -19,7 +20,7 @@ public sealed class ReportConsolidationTests
         // One bad line discards the order's other lines too, and several defects still count once.
         var faulty = Order(9000, Line(1, 1, 5000), Line(2, 1, 0) with { Category = " " });
 
-        var result = ReportConsolidation.Consolidate(Snapshot(new(3, 19000), first, second, faulty));
+        var result = ReportConsolidation.Consolidate(Snapshot(new(3, 19000), first, second, faulty), NoEquivalences);
 
         Assert.Equal(new OrderTotals(2, 10000), result.Reported);
         Assert.Equal(5, result.Lines.Sum(line => line.Units));
@@ -33,14 +34,32 @@ public sealed class ReportConsolidationTests
     [Fact]
     public void Order_without_lines_is_excluded() =>
         Assert.Equal([ReportConsolidation.TotalMismatch],
-            Assert.Single(ReportConsolidation.Consolidate(Snapshot(new(1, 1000), Order(1000))).Excluded).Reasons);
+            Assert.Single(ReportConsolidation.Consolidate(Snapshot(new(1, 1000), Order(1000)), NoEquivalences).Excluded).Reasons);
 
     [Theory]
     [InlineData(1, 1001)]
     [InlineData(2, 1000)]
     public void Difference_with_the_source_stops_the_cut(int orders, int amount) =>
         Assert.Throws<InvalidOperationException>(() =>
-            ReportConsolidation.Consolidate(Snapshot(new(orders, amount), Order(1000, Line(1, 1, 1000)))));
+            ReportConsolidation.Consolidate(Snapshot(new(orders, amount), Order(1000, Line(1, 1, 1000))), NoEquivalences));
+
+    [Fact]
+    public void Verified_duplicates_count_as_one_product_in_sales_and_stock()
+    {
+        var order = Order(3000, Line(1, 1, 1000) with { Category = "Bebidas" }, Line(2, 1, 1000), Line(3, 1, 1000));
+        var snapshot = Snapshot(new(1, 3000), order) with
+        {
+            Products = [new(1, "Bebida 1.5L", "Bebidas", "Unidad", 5), new(2, "bebida 1,5 lts", "Otros", "Unidad", 7),
+                new(3, "Bebida litro y medio", "Otros", "Unidad", 1)]
+        };
+
+        // 3 reaches 1 through 2.
+        var result = ReportConsolidation.Consolidate(snapshot, new Dictionary<int, int> { [2] = 1, [3] = 2 });
+
+        Assert.All(result.Lines, line => Assert.Equal((1, "Bebidas"), (line.ProductId, line.Category)));
+        Assert.Equal(new OrderTotals(1, 3000), result.Reported);
+        Assert.Equal([new CategoryStock("Bebidas", "Unidad", 13)], result.Stock);
+    }
 
     [Theory]
     [InlineData("2026-12-13T02:30", "2026-12-12")] // 23:30 in summer, UTC-3.
@@ -93,13 +112,13 @@ public sealed class ReportSourceTests
         await db.SaveChangesAsync();
 
         var after = await source.ReadAsync(cutoff, CancellationToken.None);
-        var sales = ReportConsolidation.Consolidate(after);
+        var sales = ReportConsolidation.Consolidate(after, new Dictionary<int, int>());
 
         Assert.Equal(new OrderTotals(before.Paid.Orders + 2, before.Paid.Amount + 4981), after.Paid);
         Assert.Equal(new OrderTotals(before.PaidWithoutDate.Orders + 1, before.PaidWithoutDate.Amount + 4980), after.PaidWithoutDate);
         Assert.Equal(before.UnpaidOrdersByState.GetValueOrDefault(PurchasePaymentState.CancellationRequested) + 1,
             after.UnpaidOrdersByState[PurchasePaymentState.CancellationRequested]);
-        Assert.Contains(after.Stock, stock => stock.Category == env.Product.Category && stock.Stock >= env.Product.Stock);
+        Assert.Contains(after.Products, product => product.Id == env.Product.Id && product.Stock == env.Product.Stock);
         Assert.DoesNotContain(after.Orders, order => order.Id == atCutoff.Id);
         Assert.Contains(sales.Excluded, order => order.OrderId == mismatched.Id);
         // The order keeps its own name and price; only the category comes from the current product.

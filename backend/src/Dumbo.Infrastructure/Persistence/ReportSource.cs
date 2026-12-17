@@ -21,7 +21,7 @@ public sealed class ReportSource(DumboDbContext db)
         var paid = db.PurchaseOrders.AsNoTracking().Where(order => order.PaymentState == PurchasePaymentState.Paid);
         var dated = paid.Where(order => order.PaidAt < cutoffUtc);
 
-        // shortcut: loads every sale in memory, read in batches if the history outgrows the API container.
+        // shortcut: loads every sale in memory, read in batches if the history outgrows the worker container.
         var orders = await dated.OrderBy(order => order.Id)
             .Select(order => new SourceOrder(order.Id, order.PaidAt!.Value, order.Total,
                 (from line in order.Lines
@@ -35,12 +35,11 @@ public sealed class ReportSource(DumboDbContext db)
             .Select(group => new { State = group.Key, Orders = group.Count() })
             .ToDictionaryAsync(group => group.State, group => group.Orders, cancellationToken);
 
-        var stock = await db.Set<Product>()
-            .GroupBy(product => new { product.Category, product.UnitOfMeasure })
-            .Select(group => new CategoryStock(group.Key.Category, group.Key.UnitOfMeasure, group.Sum(product => (long)product.Stock)))
+        var products = await db.Set<Product>()
+            .Select(product => new SourceProduct(product.Id, product.Name, product.Category, product.UnitOfMeasure, product.Stock))
             .ToListAsync(cancellationToken);
 
-        return new(orders, await TotalsAsync(dated), await TotalsAsync(paid.Where(order => order.PaidAt == null)), states, stock);
+        return new(orders, await TotalsAsync(dated), await TotalsAsync(paid.Where(order => order.PaidAt == null)), states, products);
 
         async Task<OrderTotals> TotalsAsync(IQueryable<PurchaseOrder> query) =>
             new(await query.CountAsync(cancellationToken), await query.SumAsync(order => order.Total, cancellationToken));
