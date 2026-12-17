@@ -1,0 +1,10 @@
+{
+  "name": "dumbo-e2e",
+  "private": true,
+  "scripts": {
+    "test": "pwsh -NoProfile -File run.ps1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}
