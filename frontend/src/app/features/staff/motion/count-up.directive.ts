@@ -8,6 +8,7 @@ import { prefersReducedMotion } from '../../../shared/motion';
 export class CountUp {
   readonly appCountUp = input.required<number>();
   readonly duration = input(900);
+  readonly format = input<(value: number) => string>(value => String(Math.round(value)));
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private frame = 0;
@@ -20,17 +21,17 @@ export class CountUp {
   private run(target: number) {
     cancelAnimationFrame(this.frame);
     if (prefersReducedMotion() || target <= 0) {
-      this.host.textContent = String(target);
+      this.host.textContent = this.format()(target);
       return;
     }
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / this.duration());
       const eased = 1 - Math.pow(1 - t, 3);
-      this.host.textContent = String(Math.round(target * eased));
+      this.host.textContent = this.format()(target * eased);
       if (t < 1) this.frame = requestAnimationFrame(step);
     };
-    this.host.textContent = '0';
+    this.host.textContent = this.format()(0);
     this.frame = requestAnimationFrame(step);
   }
 }

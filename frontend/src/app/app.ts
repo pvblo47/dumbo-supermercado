@@ -13,6 +13,8 @@ import { StaffMenu } from './shared/staff-menu/staff-menu';
 import { prefersReducedMotion } from './shared/motion';
 import { StoreNavigation } from './shared/store-navigation/store-navigation';
 
+const MANAGEMENT_URL = /^\/(?:gestion|admin)(?:[/?#]|$)/;
+
 @Component({
   selector: 'app-root',
   imports: [RouterLink, RouterLinkActive, RouterOutlet, Decor, DumboLoader, ProductQuickView, StaffMenu, StoreNavigation],
@@ -24,8 +26,8 @@ export class App {
   private readonly router = inject(Router);
   protected readonly management = toSignal(this.router.events.pipe(
     filter(event => event instanceof NavigationEnd),
-    map(event => /^\/gestion(?:[/?#]|$)/.test(event.urlAfterRedirects)),
-  ), { initialValue: this.router.url.startsWith('/gestion') });
+    map(event => MANAGEMENT_URL.test(event.urlAfterRedirects)),
+  ), { initialValue: MANAGEMENT_URL.test(this.router.url) });
   protected readonly cart = inject(CartService);
   protected readonly session = inject(SessionService);
   protected readonly favorites = inject(FavoritesService);
