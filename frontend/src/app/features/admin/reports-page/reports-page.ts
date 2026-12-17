@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, TimeoutError } from 'rxjs';
 import { addDays, daysBetween, isoDate } from '../../../core/reports/report-dates';
 import { CategoryStock, ReportFilters, SalesReport } from '../../../core/reports/report.model';
-import { ReportsService } from '../../../core/reports/reports.service';
+import { CutoffMismatchError, ReportsService } from '../../../core/reports/reports.service';
 import { ProductAdminService } from '../../../core/staff/product-admin.service';
 import { FORBIDDEN_MESSAGE, isForbidden, StaffRequest } from '../../../core/staff/staff-request';
 import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
@@ -67,11 +67,11 @@ export class ReportsPage {
   protected readonly money = (value: number) => formatPrice(Math.round(value));
   protected readonly decimal = (value: number) => decimal.format(value);
 
-  private readonly yesterday = addDays(isoDate(new Date()), -1);
-  protected readonly maxDate = this.yesterday;
+  private readonly today = isoDate(new Date());
+  protected readonly maxDate = this.today;
   protected readonly preset = signal<Preset>(30);
-  protected readonly from = signal<string | null>(addDays(this.yesterday, -29));
-  protected readonly to = signal<string | null>(this.yesterday);
+  protected readonly from = signal<string | null>(addDays(this.today, -29));
+  protected readonly to = signal<string | null>(this.today);
   protected readonly category = signal<string | null>(null);
   protected readonly categoryOptions = signal<string[]>([]);
   protected readonly rangeError = signal('');
@@ -186,10 +186,14 @@ export class ReportsPage {
   }
 
   protected selectPreset(preset: Preset) {
+    const previous = this.preset();
     this.preset.set(preset);
     if (preset === 'custom') {
-      this.from.update(value => value ?? addDays(this.yesterday, -29));
-      this.to.update(value => value ?? this.yesterday);
+      this.from.update(value => value ?? addDays(this.today, -29));
+      this.to.update(value => value ?? this.today);
+      if (previous !== 'all') return;
+      this.rangeError.set('');
+      this.apply();
       return;
     }
     this.rangeError.set('');
@@ -197,8 +201,8 @@ export class ReportsPage {
       this.from.set(null);
       this.to.set(null);
     } else {
-      this.to.set(this.yesterday);
-      this.from.set(addDays(this.yesterday, -(preset - 1)));
+      this.to.set(this.today);
+      this.from.set(addDays(this.today, -(preset - 1)));
     }
     this.apply();
   }
@@ -249,19 +253,20 @@ export class ReportsPage {
   private validRange(from: string, to: string) {
     if (!from || !to) return 'Indica ambas fechas.';
     if (from > to) return 'La fecha de inicio debe ser anterior o igual a la de término.';
-    if (to > this.yesterday) return 'La fecha de término no puede ser posterior a ayer.';
+    if (to > this.today) return 'La fecha de término no puede ser posterior a hoy.';
     if (daysBetween(from, to) >= MAX_RANGE_DAYS) return 'El período puede abarcar como máximo un año.';
     return '';
   }
 
   private matchPreset(from: string, to: string): Preset {
-    if (to !== this.yesterday) return 'custom';
+    if (to !== this.today) return 'custom';
     const days = daysBetween(from, to) + 1;
     return days === 7 || days === 30 || days === 90 ? days : 'custom';
   }
 
   private describe(error: unknown) {
     if (isForbidden(error)) return FORBIDDEN_MESSAGE;
+    if (error instanceof CutoffMismatchError) return 'Los indicadores no corresponden al mismo corte porque se está publicando uno nuevo. Intenta nuevamente en unos minutos.';
     if (error instanceof TimeoutError) return 'El servidor tardó demasiado en responder.';
     if (error instanceof HttpErrorResponse) {
       if (error.status === 503) return 'El servicio de reportes no está disponible en este momento. Intenta en unos minutos.';
