@@ -24,6 +24,12 @@ const PRESETS: { value: Preset; label: string }[] = [
   { value: 'custom', label: 'Personalizado' },
 ];
 
+const EXCLUSION_REASONS: Record<string, string> = {
+  DATOS_INCOMPLETOS: 'con datos incompletos',
+  PRECIO_CERO: 'con productos a precio cero',
+  TOTAL_DESCUADRADO: 'con un total que no cuadra',
+};
+
 const integer = new Intl.NumberFormat('es-CL');
 const decimal = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
 const longDate = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -90,6 +96,13 @@ export class ReportsPage {
   });
 
   protected readonly summary = computed(() => this.report()?.summary.datos ?? null);
+
+  protected readonly exclusions = computed(() => {
+    const data = this.report()?.summary.exclusiones;
+    if (!data || (!data.pedidos && !data.pedidosSinFecha)) return null;
+    const reasons = data.motivos.map(r => `${integer.format(r.pedidos)} ${EXCLUSION_REASONS[r.motivo] ?? r.motivo}`).join(', ');
+    return { ...data, reasons };
+  });
 
   protected readonly periodLabel = computed(() => {
     const from = this.from();

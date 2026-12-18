@@ -36,8 +36,8 @@ C4Container
         Container(api, "API de negocio", "ASP.NET Core 10 / C#", "Controladores, casos de uso, reglas y acceso a datos; conciliacion y correo internos.")
         ContainerDb(trans, "Base transaccional", "PostgreSQL 17", "Cuentas, productos, pedidos, reservas, ventas, auditoria y trabajos pendientes.")
         ContainerDb(imagenes, "Archivos de productos", "Directorio persistente en Ubuntu", "JPG/PNG; la BD guarda la referencia. Propuesto, aun no implementado.")
-        Container(worker, "Consolidador de reportes", ".NET 10 Worker - propuesto", "Extrae por lotes, normaliza, valida y publica cortes. Solo reportes.")
-        ContainerDb(reportes, "Base de reportes", "PostgreSQL separado - propuesto", "Historicos, equivalencias, observaciones y agregados publicados.")
+        Container(worker, "Consolidador de reportes", ".NET 10 Worker", "Extrae, unifica equivalentes, valida y publica cortes. Solo reportes.")
+        ContainerDb(reportes, "Base de reportes", "Base propia en el mismo PostgreSQL", "Ventas consolidadas, stock, equivalencias y exclusiones.")
     }
     Rel(usuarios, web, "Utiliza", "Navegador")
     Rel(web, api, "Solicita operaciones, imagenes y reportes", "HTTPS / JSON y archivos")
@@ -47,7 +47,7 @@ C4Container
     Rel(api, reportes, "Consulta cortes publicados", "SQL / TCP - solo lectura")
     Rel(api, webpay, "Crea, confirma y consulta pagos", "HTTPS / REST")
     Rel(api, correo, "Solicita envios", "HTTPS / REST")
-    Rel(worker, trans, "Extrae cambios por lotes", "SQL / TCP - solo lectura")
+    Rel(worker, trans, "Extrae ventas y stock", "SQL / TCP - solo lectura")
     Rel(worker, reportes, "Consolida y publica", "SQL / TCP")
 ```
 
@@ -59,8 +59,8 @@ Las respuestas están implícitas. Angular no se conecta a PostgreSQL, no recibe
 | API de negocio | ASP.NET Core 10: HTTP, autenticación, autorización, negocio e integraciones | Una API por capas; únicamente disponibilidad y conexión a BD implementadas. |
 | Base transaccional | PostgreSQL 17, acceso por EF Core/Npgsql | Contenedor/configuración preparados; modelo de negocio y migraciones pendientes. |
 | Archivos | Volumen persistente montado en API, VM backend | Propuesto. No confundir guardar en el volumen con guardar dentro de la imagen Docker. |
-| Worker | Proceso .NET dedicado a RF-008 | Propuesto; no creado. No envía correo ni escribe ventas, cuentas o stock del origen. |
-| Base de reportes | PostgreSQL separado para resultados consolidados | Propuesta; no creada. API de reportes con lectura; worker con escritura. |
+| Worker | Proceso .NET dedicado a RF-008 | Implementado; pendiente de desplegar en las VM. No envía correo ni escribe ventas, cuentas o stock del origen. |
+| Base de reportes | Base propia en el mismo PostgreSQL para resultados consolidados | Esquema implementado; pendiente de desplegar en las VM. API de reportes con lectura; worker con escritura. |
 
 **C4 no es Docker:** un contenedor C4 es una aplicación o almacenamiento con una responsabilidad. Las cuatro capas internas de la API no son cuatro contenedores C4. El directorio persistente se representa como almacenamiento C4, pero no requiere un proceso/servicio Docker propio. Las VM son nodos de despliegue.
 
@@ -92,7 +92,7 @@ DEV/PROD usan volúmenes distintos; recrear el contenedor conserva los archivos.
 
 ### Reportes — RF-008
 
-Worker extrae por lotes acotados con corte consistente → normaliza unidades/texto → aplica equivalencias verificadas → separa observaciones con motivo → consolida de forma idempotente → publica un corte completo. API consulta esa base, sin trasladar automáticamente una consulta pesada al origen si falla el worker.
+Worker extrae el histórico con corte consistente → aplica equivalencias verificadas → separa observaciones con motivo → consolida de forma idempotente → publica un corte completo. API consulta esa base, sin trasladar automáticamente una consulta pesada al origen si falla el worker.
 
 Guardar cantidades y precios históricos en líneas de venta; no recalcularlos con el catálogo actual. Propagar correcciones/estados, no solo nuevas inserciones. Conciliar por el mismo período y corte con transacciones, informando exclusiones y su importe; mostrar «Sin datos para el período seleccionado» si no hay datos válidos. El stock operativo viene del origen; el del reporte lleva fecha del corte. La exportación debe usar los mismos filtros y valores.
 

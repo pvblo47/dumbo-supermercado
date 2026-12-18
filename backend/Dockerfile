@@ -3,7 +3,10 @@ WORKDIR /src
 COPY global.json Directory.Build.props NuGet.config ./
 COPY backend/ backend/
 RUN dotnet restore backend/src/Dumbo.Api/Dumbo.Api.csproj --locked-mode --configfile NuGet.config
+RUN dotnet restore backend/src/Dumbo.Reports/Dumbo.Reports.csproj --locked-mode --configfile NuGet.config
 RUN dotnet publish backend/src/Dumbo.Api/Dumbo.Api.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
+# The report worker ships in the same image and runs in its own container with another entrypoint.
+RUN dotnet publish backend/src/Dumbo.Reports/Dumbo.Reports.csproj -c Release --no-restore -o /app/publish/reportes /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

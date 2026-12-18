@@ -18,6 +18,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Dumbo.Api\Dumbo.Api.csproj" />
+    <None Include="..\..\..\deploy\reportes\crear.sql" Link="reportes.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
