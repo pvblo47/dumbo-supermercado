@@ -1,0 +1,128 @@
+<section class="staff-page">
+  <header class="banner" style="--banner-bg: #e4f1f3">
+    <div class="banner-copy">
+      <small>Operación · Administración</small>
+      <h1>Correos fallidos</h1>
+      <p>Correos de activación, recuperación de contraseña y comprobantes que no se pudieron enviar después de 4 intentos. Reintenta el envío cuando el problema esté resuelto.</p>
+    </div>
+    <svg class="banner-art" viewBox="0 0 330 156" preserveAspectRatio="xMaxYMax meet" fill="none" aria-hidden="true">
+      <circle cx="196" cy="160" r="146" fill="#81c2d0" />
+      <path d="M0 132Q52 92 104 126T224 104T330 90V156H0Z" fill="#96c88a" />
+      <g stroke="#114431" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="110" y="44" width="148" height="92" rx="12" fill="#fffcef" />
+        <path d="M110 52l74 50 74-50" />
+        <path d="M110 136l52-42m96 42-52-42" stroke-width="2.5" />
+        <g class="art-pop" style="--d: 1"><circle cx="258" cy="44" r="22" fill="#fc784d" /><path d="M250 36l16 16m0-16-16 16" stroke="#fffcef" stroke-width="4" /></g>
+        <g class="art-pop" style="--d: 2"><circle cx="84" cy="96" r="18" fill="#c6e36b" /><path d="M77 96a7 7 0 1 0 2-5m-2-4v4h4" /></g>
+      </g>
+    </svg>
+  </header>
+
+  @if (failure()) {
+    <div class="message error" role="alert">
+      <h2>No pudimos cargar los correos</h2>
+      <p>{{ failure() }}</p>
+      <button type="button" class="primary" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (items() === null) {
+    <div class="table-card" aria-busy="true">
+      <span class="sr-only" role="status">Cargando correos…</span>
+      @for (row of skeletonRows; track row) {
+        <div class="sk-row">
+          <span class="sk" style="width: 30%; height: 14px"></span>
+          <span class="sk" style="width: 16%; height: 22px; border-radius: 999px"></span>
+          <span class="sk" style="width: 22%; height: 14px"></span>
+          <span class="sk" style="width: 14%; height: 30px; border-radius: 999px"></span>
+        </div>
+      }
+    </div>
+  } @else if (items(); as all) {
+    <div class="kpis">
+      <article class="kpi" data-tone="coral">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3z M3 7l9 6 9-6" /></svg></span>
+        <span class="kpi-label">Sin enviar</span>
+        <strong [appCountUp]="all.length" [format]="totalCount"></strong><span class="sr-only">{{ totalCount(all.length) }}</span>
+      </article>
+      <article class="kpi" data-tone="mint">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 11l2 2 4-4" /></svg></span>
+        <span class="kpi-label">Activaciones</span>
+        <strong [appCountUp]="count('AccountActivation')"></strong><span class="sr-only">{{ count('AccountActivation') }}</span>
+      </article>
+      <article class="kpi" data-tone="sky">
+        <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4 M12 15v2" /></svg></span>
+        <span class="kpi-label">Recuperaciones</span>
+        <strong [appCountUp]="count('PasswordReset')"></strong><span class="sr-only">{{ count('PasswordReset') }}</span>
+      </article>
+    </div>
+
+    <div class="toolbar">
+      <div class="chips" appSlidingChips role="group" aria-label="Filtrar por tipo de correo">
+        @for (option of filters; track option) {
+          <button type="button" class="chip" [class.on]="filter() === option" [attr.aria-pressed]="filter() === option" (click)="filter.set(option)">
+            {{ option ? kindLabel[option] : 'Todos' }} · {{ count(option) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (partial()) {
+      <p class="muted">Hay más de 100 correos fallidos. Se muestran los 100 más recientes; al reintentarlos se cargan los siguientes.</p>
+    }
+
+    @if (notice()) {
+      <p class="notice" role="status">
+        {{ notice() }}
+        <button type="button" class="link" (click)="notice.set('')">Cerrar</button>
+      </p>
+    }
+
+    @if (all.length === 0) {
+      <div class="message empty done">
+        <h2>No hay correos fallidos</h2>
+        <p>Todos los correos se enviaron o siguen en cola.</p>
+        <button type="button" class="secondary" (click)="load()">Volver a cargar</button>
+      </div>
+    } @else if (visible().length === 0) {
+      <div class="message empty">
+        <h2>No hay correos fallidos de ese tipo</h2>
+        <button type="button" class="secondary" (click)="filter.set(null)">Ver todos</button>
+      </div>
+    } @else {
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Destinatario</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Último error</th>
+              <th scope="col">Falló</th>
+              <th scope="col"><span>Acción</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of visible(); track item.id) {
+              <tr [class.leaving]="leaving() === item.id">
+                <td class="wide">
+                  <strong class="recipient">{{ item.toEmail }}</strong>
+                  <small class="cell-sub">{{ item.attemptCount }} intentos</small>
+                </td>
+                <td data-label="Tipo"><span class="status" [attr.data-status]="item.kind">{{ kindLabel[item.kind] }}</span></td>
+                <td class="wide"><span class="error-text">{{ item.lastError || 'Sin detalle' }}</span></td>
+                <td data-label="Falló">
+                  {{ date(item.firstFailedAt) }}
+                  <small class="cell-sub">Creado {{ date(item.createdAt) }}</small>
+                </td>
+                <td class="row-actions">
+                  <button type="button" class="btn small primary" [disabled]="retrying() !== null" (click)="retry(item)">
+                    @if (retrying() === item.id) { <app-dumbo-loader label="Enviando…" /> } @else { Reintentar envío }
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Si la cuenta ya no lo necesita (por ejemplo, ya se activó), el correo se cancela solo y no se envía.</p>
+    }
+  }
+</section>
