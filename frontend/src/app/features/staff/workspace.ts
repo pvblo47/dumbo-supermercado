@@ -11,6 +11,8 @@ const icons: Record<string,string> = {
   '/gestion/productos/nuevo':'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
   '/gestion/productos/carga-masiva':'M12 16V3m-5 5 5-5 5 5 M3 15v4q0 2 2 2h14q2 0 2-2v-4',
   '/admin/reportes':'M3 3v18h18 M7 16v-5 M12 16V7 M17 16v-8',
+  '/admin/pagos':'M2 5h20v14H2z M2 10h20 M6 15h4 M16 13v3 M16 18v.3',
+  '/admin/correos':'M3 5h18v14H3z M3 7l9 6 9-6 M16 16l4 4m0-4-4 4',
 };
 
 @Component({
