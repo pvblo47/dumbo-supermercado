@@ -40,6 +40,7 @@ builder.Services.AddScoped<RetryFailedEmailUseCase>();
 builder.Services.AddScoped<SetCartItemQuantityUseCase>();
 builder.Services.AddScoped<RemoveCartItemUseCase>();
 builder.Services.AddScoped<CreateProductUseCase>();
+builder.Services.AddScoped<GetStockAlertsUseCase>();
 builder.Services.AddScoped<UploadProductImagesUseCase>();
 builder.Services.AddScoped<ValidateProductImportUseCase>();
 builder.Services.AddScoped<ImportProductsUseCase>();

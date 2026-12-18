@@ -26,6 +26,22 @@ public sealed class ProductsController(IProductCatalog catalog) : ControllerBase
     public Task<IReadOnlyList<ProductSummary>> List(CancellationToken cancellationToken) =>
         catalog.ListAsync(cancellationToken);
 
+
+    /// <summary>
+    /// Returns products whose current stock is at or below their configured minimum.
+    /// Restricted to authorized staff roles.
+    /// </summary>
+    [HttpGet("stock-alerts")]
+    [Authorize(Roles = StaffRoles)]
+    [ProducesResponseType<IReadOnlyList<ProductDetail>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ProductDetail>>> GetStockAlerts(
+        [FromServices] GetStockAlertsUseCase useCase,
+        CancellationToken cancellationToken)
+    {
+        var alerts = await useCase.ExecuteAsync(cancellationToken);
+        return Ok(alerts);
+    }
+
     /// <summary>
     /// Closed option lists (categories and units) for building the creation form
     /// </summary>

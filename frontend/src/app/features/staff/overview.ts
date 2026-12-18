@@ -32,6 +32,15 @@ export class Overview {
   protected readonly workers = this.user?.role === 'Admin' ? this.count('workers') : null;
   protected readonly products = toSignal(this.reload.pipe(switchMap(() => this.catalog.getProducts().pipe(
     catchError(() => of(null)), startWith(undefined)))));
+  protected readonly stockAlerts = toSignal(this.reload.pipe(
+    switchMap(() => this.catalog.getStockAlerts().pipe(
+      catchError(error => {
+        this.request.handleUnauthorized(error);
+        return of(null);
+      }),
+      startWith(undefined)
+    ))
+  ));
   protected readonly metrics = computed(() => [
     { label:'Clientes vigentes', value:this.clients(), path:'M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 4a3.5 3.5 0 0 1 0 7 M18 14q4 1 4 6' },
     ...(this.workers ? [{label:'Trabajadores vigentes',value:this.workers(),path:'M2 6h20v14H2z M9 3h6v5H9z M10 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M5 17q3-4 6 0 M15 12h4 M15 16h3'}] : []),

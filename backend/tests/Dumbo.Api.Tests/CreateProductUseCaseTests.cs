@@ -23,6 +23,27 @@ public sealed class CreateProductUseCaseTests
                 product.Presentation, product.UnitOfMeasure, product.Price, product.Stock,
                 product.StockMin, product.ImageUrl));
         }
+               public Task<IReadOnlyList<ProductDetail>> GetStockAlertsAsync(
+            CancellationToken cancellationToken)
+        {
+            IReadOnlyList<ProductDetail> alerts = Saved
+                .Select((product, index) => new ProductDetail(
+                    index + 1,
+                    product.Sku,
+                    product.Name,
+                    product.Description,
+                    product.Category,
+                    product.Presentation,
+                    product.UnitOfMeasure,
+                    product.Price,
+                    product.Stock,
+                    product.StockMin,
+                    product.ImageUrl))
+                .Where(product => product.Stock <= product.StockMin)
+                .ToList();
+
+            return Task.FromResult(alerts);
+        }
     }
 
     [Fact]

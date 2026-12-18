@@ -54,4 +54,31 @@
       }
     </article>
   </div>
+    <article class="stock-alerts">
+    <h2>Alertas de stock crítico</h2>
+
+    @if (stockAlerts() === undefined) {
+      <app-dumbo-loader label="Consultando alertas de stock..." />
+    }
+    @else if (stockAlerts() === null) {
+      <p>No fue posible consultar las alertas.</p>
+      <button (click)="refresh.next()">Reintentar</button>
+    }
+    @else {
+      @for (product of stockAlerts(); track product.id) {
+        <div class="stock-alert">
+          <div>
+            <strong>{{product.name}}</strong>
+            <p>SKU: {{product.sku}}</p>
+          </div>
+          <div>
+            <span>Stock: {{product.stock}}</span>
+            <span>Mínimo: {{product.stockMin}}</span>
+          </div>
+        </div>
+      } @empty {
+        <p>No hay productos bajo su nivel mínimo de stock.</p>
+      }
+    }
+  </article>
 </section>
