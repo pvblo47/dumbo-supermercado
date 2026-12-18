@@ -4,6 +4,11 @@ services:
     labels:
       com.centurylinklabs.watchtower.enable: "true"
 
+  reportes:
+    image: pvbl0dev/dumbo-backend:latest
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+
   watchtower:
     image: containrrr/watchtower:1.7.1
     restart: unless-stopped

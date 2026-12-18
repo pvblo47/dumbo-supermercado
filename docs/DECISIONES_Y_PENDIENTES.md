@@ -30,7 +30,7 @@ Revisión: 11 de noviembre de 2026. Presentación del Hito 2: **20 de noviembre 
 | Pagos | **Webpay Plus REST** es explícito en RF-006. Solo backend acredita el resultado bancario, monto y orden; aplicar idempotencia. D05 especifica los calendarios propuestos. |
 | Correo | **Resend por API HTTPS** es la elección de integración considerada para el proyecto, no una marca impuesta por el ERS. Dominio remitente y credenciales pendientes. D06 propone cola persistida y procesamiento interno de API; worker de reportes no envía correos. |
 | Datos y archivos | PostgreSQL 17 y EF Core/Npgsql son elecciones técnicas del repositorio. Imágenes persistentes en la VM backend con referencia en BD: diseño pendiente de implementar. Volúmenes por ambiente, respaldados y fuera de la capa efímera de la imagen Docker. |
-| Reportes | Worker .NET y PostgreSQL analítico separado son propuesta de solución a RF-008. Todavía no existen en el código/Compose actual. Mismo motor no significa compartir datos o credenciales. |
+| Reportes | Worker .NET en contenedor propio y base `dumbo_reportes` en el mismo PostgreSQL, sin modelo estrella: hay un corte diario y pocas tablas. Ver [deploy/reportes](../deploy/reportes/README.md). Pendiente de desplegar en las VM. Mismo motor no significa compartir datos o credenciales. |
 | Redis | Fuera de la base actual; no hay necesidad medida que justifique otra dependencia. Nunca usar caché como autoridad para stock o total de compra. |
 | DEV/PROD | Configuración, credenciales, redes y almacenamiento distintos. Tres VM se refiere a funciones; ubicación y recursos de ambos ambientes se deben registrar en infraestructura. |
 

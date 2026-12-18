@@ -12,6 +12,24 @@ namespace Dumbo.Api.Tests;
 [Collection("PostgreSQL migrations")]
 public sealed class WebpayClientTests
 {
+    [Theory]
+    [InlineData(-2, true, null, null, true)]
+    [InlineData(-2, false, null, null, true)]
+    [InlineData(null, false, null, null, true)]
+    [InlineData(null, true, null, null, false)]
+    [InlineData(-2, true, "AUTH01", null, false)]
+    [InlineData(-2, true, null, "VD", false)]
+    [InlineData(0, true, null, null, false)]
+    [InlineData(-1, true, null, null, false)]
+    public void Initialized_status_distinguishes_a_rejected_attempt_from_uncertainty(
+        int? code, bool card, string? authorization, string? paymentType, bool expected)
+    {
+        var result = new WebpayResult("order", "session", 7470, "INITIALIZED", code, authorization,
+            card ? JsonSerializer.SerializeToElement(new { card_number = "6623" }) : null, paymentType);
+        Assert.Equal(expected, result.IsInitializedWithoutAuthorization);
+        Assert.False(result.IsApprovedFor("order", "session", 7470));
+    }
+
     [PostgresFact]
     public async Task Starting_a_reserved_order_twice_reuses_the_provider_token()
     {

@@ -118,7 +118,7 @@ public sealed class WebpayCheckoutTests
     }
 
     [PostgresFact]
-    public async Task A_cancellation_retry_rechecks_after_an_outage_and_waits_while_webpay_shows_card_data()
+    public async Task A_cancellation_retry_waits_for_a_response_code_when_webpay_shows_card_data()
     {
         await using var checkout = await TestCheckout.StartAsync();
         var (orderId, _) = await checkout.StartPaymentAsync();
@@ -136,11 +136,44 @@ public sealed class WebpayCheckoutTests
         Assert.Equal("CancellationRequested", (await checking.Content.ReadFromJsonAsync<CheckoutOrderDetails>())?.Status);
         Assert.Equal(orderId, (await checkout.Customer.GetFromJsonAsync<CartSummary>("/api/cart"))?.ActiveOrderId);
 
-        checkout.Bank.HasCardData = false;
         checkout.Bank.ResponseCodeOverride = -2;
         using var retry = await checkout.Customer.PostAsync(path, null);
         Assert.Equal("Cancelled", (await retry.Content.ReadFromJsonAsync<CheckoutOrderDetails>())?.Status);
         Assert.Null((await checkout.Customer.GetFromJsonAsync<CartSummary>("/api/cart"))?.ActiveOrderId);
+        Assert.Equal(0, checkout.Bank.ConfirmCalls);
+    }
+
+    [PostgresFact]
+    public async Task Concurrent_checks_release_a_pending_cancellation_after_rejection_with_card_data()
+    {
+        await using var checkout = await TestCheckout.StartAsync();
+        var (orderId, _) = await checkout.StartPaymentAsync();
+        checkout.Bank.Status = "INITIALIZED";
+        checkout.Bank.HasCardData = true;
+        using var pending = await checkout.Customer.PostAsync($"/api/checkout/orders/{orderId}/cancel", null);
+        Assert.Equal("CancellationRequested", (await pending.Content.ReadFromJsonAsync<CheckoutOrderDetails>())?.Status);
+        Assert.Equal(orderId, (await checkout.Customer.GetFromJsonAsync<CartSummary>("/api/cart"))?.ActiveOrderId);
+
+        checkout.Bank.ResponseCodeOverride = -2;
+        checkout.Clock.Now = (await checkout.NextCheckAsync(orderId))!.Value.AddSeconds(1);
+        await Task.WhenAll(checkout.CheckDueAsync(), checkout.CheckDueAsync());
+        Assert.Equal("Cancelled", (await checkout.ReadOrderAsync(orderId)).Status);
+        Assert.Null((await checkout.Customer.GetFromJsonAsync<CartSummary>("/api/cart"))?.ActiveOrderId);
+        Assert.Equal(12, await checkout.StockAsync());
+        Assert.Equal(0, await checkout.ReceiptsAsync(orderId));
+        using var edit = await checkout.Customer.PutAsJsonAsync($"/api/cart/items/{checkout.Env.Product.Id}", new { quantity = 2 });
+        edit.EnsureSuccessStatusCode();
+
+        // Even a late authorization must be applied exactly once and preserve the edited cart.
+        checkout.Bank.Status = "AUTHORIZED";
+        checkout.Bank.ResponseCodeOverride = null;
+        checkout.Clock.Now = (await checkout.NextCheckAsync(orderId))!.Value.AddSeconds(1);
+        await Task.WhenAll(checkout.CheckDueAsync(), checkout.CheckDueAsync());
+        await checkout.CheckDueAsync();
+        Assert.Equal("Paid", (await checkout.ReadOrderAsync(orderId)).Status);
+        Assert.Equal(9, await checkout.StockAsync());
+        Assert.Equal(1, await checkout.ReceiptsAsync(orderId));
+        Assert.Equal(2, Assert.Single(await checkout.Env.StoredLinesAsync()).Quantity);
         Assert.Equal(0, checkout.Bank.ConfirmCalls);
     }
 
@@ -222,6 +255,25 @@ public sealed class WebpayCheckoutTests
         using var other = checkout.Env.CreateClient(checkout.Env.OtherCustomer);
         using var privateOrder = await other.GetAsync($"/api/checkout/orders/{orderId}");
         Assert.Equal(HttpStatusCode.NotFound, privateOrder.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task Webpay_abort_after_a_rejected_card_releases_the_cart_and_keeps_monitoring()
+    {
+        await using var checkout = await TestCheckout.StartAsync();
+        var (orderId, token) = await checkout.StartPaymentAsync();
+        checkout.Bank.Status = "INITIALIZED";
+        checkout.Bank.HasCardData = true;
+        checkout.Bank.ResponseCodeOverride = -2;
+        var url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("/api/webpay/return", checkout.Bank.AbortFields(token));
+        using var response = await checkout.Browser.GetAsync(url);
+        Assert.Equal(HttpStatusCode.SeeOther, response.StatusCode);
+        Assert.Equal("Cancelled", (await checkout.ReadOrderAsync(orderId)).Status);
+        Assert.NotNull(await checkout.NextCheckAsync(orderId));
+        Assert.Null((await checkout.Customer.GetFromJsonAsync<CartSummary>("/api/cart"))?.ActiveOrderId);
+        Assert.Equal(12, await checkout.StockAsync());
+        Assert.Equal(0, await checkout.ReceiptsAsync(orderId));
+        Assert.Equal(0, checkout.Bank.ConfirmCalls);
     }
 
     [PostgresFact]

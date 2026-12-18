@@ -30,7 +30,8 @@ public sealed class ReportEndpointTests
             await db.OpenAsync();
             await new NpgsqlCommand("""
                 CREATE SCHEMA reportes;
-                CREATE TABLE reportes.cortes(id int, published_at timestamptz);
+                CREATE TABLE reportes.cortes(id int, published_at timestamptz, pedidos_sin_fecha int, importe_sin_fecha numeric);
+                CREATE TABLE reportes.exclusiones(corte_id int, dia date, importe numeric, motivos text[]);
                 CREATE TABLE reportes.ventas_linea(corte_id int, pedido_id uuid, dia date, producto_id int,
                   nombre text, categoria text, unidades int, importe numeric);
                 CREATE TABLE reportes.stock_categoria(corte_id int, categoria text, unidad text, stock int);
@@ -56,8 +57,14 @@ public sealed class ReportEndpointTests
                 Assert.Equal(JsonValueKind.Null, empty.GetProperty("corte").ValueKind);
                 Assert.Equal("Sin datos para el período seleccionado", empty.GetProperty("mensaje").GetString());
             }
+            Assert.Equal(0, (await Get("summary")).GetProperty("exclusiones").GetProperty("pedidosSinFecha").GetInt32());
             await new NpgsqlCommand("""
-                INSERT INTO reportes.cortes VALUES (1,'2026-12-01'),(2,'2026-12-12'),(3,NULL);
+                INSERT INTO reportes.cortes VALUES (1,'2026-12-01',9,9000),(2,'2026-12-12',1,700),(3,NULL,9,9000);
+                INSERT INTO reportes.exclusiones VALUES
+                  (1,'2026-12-01',9000,'{PRECIO_CERO}'),
+                  (2,'2026-12-01',400,'{PRECIO_CERO,TOTAL_DESCUADRADO}'),
+                  (2,'2026-12-02',500,'{TOTAL_DESCUADRADO}'),
+                  (2,'2026-12-20',600,'{TOTAL_DESCUADRADO}');
                 INSERT INTO reportes.ventas_linea VALUES
                   (1,md5('1')::uuid,'2026-12-01',1,'Pan','A',50,50000),
                   (3,md5('1')::uuid,'2026-12-01',1,NULL,'A',50,50000),
@@ -83,6 +90,17 @@ public sealed class ReportEndpointTests
             var filtered = await Get("summary?from=2026-12-01&to=2026-12-01&category=A");
             Assert.Equal(2000, filtered.GetProperty("datos").GetProperty("ventas").GetDecimal());
             Assert.Equal(1, filtered.GetProperty("datos").GetProperty("pedidos").GetInt32());
+            var excluded = report.GetProperty("exclusiones");
+            Assert.Equal((3, 1500m), (excluded.GetProperty("pedidos").GetInt32(), excluded.GetProperty("importe").GetDecimal()));
+            Assert.Equal((1, 700m),
+                (excluded.GetProperty("pedidosSinFecha").GetInt32(), excluded.GetProperty("importeSinFecha").GetDecimal()));
+            Assert.Equal(["TOTAL_DESCUADRADO:2", "PRECIO_CERO:1"], excluded.GetProperty("motivos").EnumerateArray()
+                .Select(reason => $"{reason.GetProperty("motivo")}:{reason.GetProperty("pedidos")}"));
+            Assert.Equal(400, filtered.GetProperty("exclusiones").GetProperty("importe").GetDecimal());
+            // A period can have exclusions even when none of its sales are valid.
+            var onlyExcluded = await Get("summary?from=2026-12-20&to=2026-12-20");
+            Assert.True(onlyExcluded.GetProperty("sinDatos").GetBoolean());
+            Assert.Equal(1, onlyExcluded.GetProperty("exclusiones").GetProperty("pedidos").GetInt32());
             Assert.True((await Get("categories?category=C")).GetProperty("sinDatos").GetBoolean());
             Assert.Equal(4, (await Get("categories")).GetProperty("datos")[0].GetProperty("unidades").GetInt32());
             Assert.True((await Get("summary?category=X")).GetProperty("sinDatos").GetBoolean());

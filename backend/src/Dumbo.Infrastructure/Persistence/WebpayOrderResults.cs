@@ -260,6 +260,7 @@ public sealed class WebpayOrderResults(DumboDbContext db, WebpayClient webpay, T
         var now = clock.GetUtcNow().UtcDateTime;
         var bankMatches = result is not null && MatchesOrder(result, order);
         var initializedWithoutAuthorization = bankMatches && result is { IsInitializedWithoutAuthorization: true };
+        var unpaidAbort = initializedWithoutAuthorization && IsUnpaidAbort(checkedOrder, order);
         if (order.PaymentState == PurchasePaymentState.StockIncident)
         {
             if (bankMatches && result is { Status: "REVERSED" or "NULLIFIED" })
@@ -272,7 +273,7 @@ public sealed class WebpayOrderResults(DumboDbContext db, WebpayClient webpay, T
         }
         else if (bankMatches && result is not null &&
                  (result.Status is "REVERSED" or "NULLIFIED" || result.Status == "FAILED" && result.ResponseCode != 0 ||
-                  IsUnpaidAbort(checkedOrder, order, result)))
+                  (unpaidAbort && result.ResponseCode is null)))
         {
             order.PaymentState = order.PaymentState is PurchasePaymentState.CancellationRequested or
                 PurchasePaymentState.CancellationReviewRequired or PurchasePaymentState.WebpayAbortReported or
@@ -281,8 +282,8 @@ public sealed class WebpayOrderResults(DumboDbContext db, WebpayClient webpay, T
             order.ReservationReleasedAt ??= now;
             order.NextPaymentCheckAt = null;
         }
-        else if (initializedWithoutAuthorization && IsShopCancellation(checkedOrder.PaymentState) &&
-                 IsShopCancellation(order.PaymentState) && !order.ConfirmationRequested && !order.ConfirmationAttempted)
+        else if (unpaidAbort || (initializedWithoutAuthorization && IsShopCancellation(checkedOrder.PaymentState) &&
+                 IsShopCancellation(order.PaymentState) && !order.ConfirmationRequested && !order.ConfirmationAttempted))
         {
             // The customer's cancellation already blocks any new commit for this token.
             // Release the cart and continue checking for a late bank result.
@@ -356,11 +357,10 @@ public sealed class WebpayOrderResults(DumboDbContext db, WebpayClient webpay, T
 
     // Integration may keep a genuinely aborted attempt as INITIALIZED, with no authorization fields.
     // The status query must have started after we received that specific return.
-    private static bool IsUnpaidAbort(PurchaseOrder checkedOrder, PurchaseOrder order, WebpayResult result) =>
+    private static bool IsUnpaidAbort(PurchaseOrder checkedOrder, PurchaseOrder order) =>
         (checkedOrder.PaymentState is PurchasePaymentState.WebpayAbortReported or PurchasePaymentState.WebpayAbortReviewRequired) &&
         (order.PaymentState is PurchasePaymentState.WebpayAbortReported or PurchasePaymentState.WebpayAbortReviewRequired) &&
-        !order.ConfirmationRequested && !order.ConfirmationAttempted &&
-        result is { Status: "INITIALIZED", ResponseCode: null, AuthorizationCode: null or "" };
+        !order.ConfirmationRequested && !order.ConfirmationAttempted;
 
     private static bool IsShopCancellation(PurchasePaymentState state) =>
         state is PurchasePaymentState.CancellationRequested or PurchasePaymentState.CancellationReviewRequired;
