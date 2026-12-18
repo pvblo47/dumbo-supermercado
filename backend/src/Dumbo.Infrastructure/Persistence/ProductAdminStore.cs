@@ -52,4 +52,26 @@ internal sealed class ProductAdminStore(DumboDbContext db) : IProductAdminStore
             entity.Id, entity.Sku, entity.Name, entity.Description, entity.Category, entity.Presentation,
             entity.UnitOfMeasure, entity.Price, entity.Stock, entity.StockMin, entity.ImageUrl);
     }
-}
+
+       public async Task<IReadOnlyList<ProductDetail>> GetStockAlertsAsync(
+        CancellationToken cancellationToken)
+    {
+        return await db.Set<Product>()
+            .AsNoTracking()
+            .Where(product => product.Stock <= product.StockMin)
+            .OrderBy(product => product.Stock)
+            .ThenBy(product => product.Name)
+            .Select(product => new ProductDetail(
+                product.Id,
+                product.Sku,
+                product.Name,
+                product.Description,
+                product.Category,
+                product.Presentation,
+                product.UnitOfMeasure,
+                product.Price,
+                product.Stock,
+                product.StockMin,
+                product.ImageUrl))
+            .ToListAsync(cancellationToken);
+    }

@@ -25,4 +25,10 @@ public interface IProductAdminStore
     /// prior to insert or when a concurrent request creates it first (unique index violation).
     /// </summary>
     Task<ProductDetail?> AddAsync(ValidatedProduct product, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns products whose current stock is at or below their configured minimum.
+    /// </summary>
+    Task<IReadOnlyList<ProductDetail>> GetStockAlertsAsync(
+        CancellationToken cancellationToken);
 }
