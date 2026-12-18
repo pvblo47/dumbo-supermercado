@@ -57,6 +57,11 @@ public sealed class ReportPublisherTests
             Assert.Equal(0, summary.GetProperty("filasInvalidasDelCorte").GetInt32());
             Assert.Equal(await ScalarAsync("SELECT importe_reportado FROM reportes.cortes ORDER BY id DESC LIMIT 1"),
                 summary.GetProperty("datos").GetProperty("ventas").GetDecimal());
+            var excluded = summary.GetProperty("exclusiones");
+            Assert.Equal(await ScalarAsync("SELECT pedidos_excluidos FROM reportes.cortes ORDER BY id DESC LIMIT 1"),
+                excluded.GetProperty("pedidos").GetInt32());
+            Assert.Equal(await ScalarAsync("SELECT importe_excluido FROM reportes.cortes ORDER BY id DESC LIMIT 1"),
+                excluded.GetProperty("importe").GetDecimal());
             var stock = await client.GetFromJsonAsync<JsonElement>("/api/admin/reports/stock-by-category");
             Assert.False(stock.GetProperty("sinDatos").GetBoolean());
 

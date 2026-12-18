@@ -41,7 +41,7 @@ GRANT USAGE ON SCHEMA reportes TO reportes_worker, reportes_api;
 GRANT SELECT, INSERT ON reportes.cortes, reportes.ventas_linea, reportes.stock_categoria, reportes.exclusiones TO reportes_worker;
 GRANT DELETE ON reportes.ventas_linea, reportes.exclusiones TO reportes_worker;
 GRANT SELECT ON reportes.equivalencias TO reportes_worker;
-GRANT SELECT ON reportes.cortes, reportes.ventas_linea, reportes.stock_categoria TO reportes_api;
+GRANT SELECT ON reportes.cortes, reportes.ventas_linea, reportes.stock_categoria, reportes.exclusiones TO reportes_api;
 ```
 
 3. En el `.env` de la VM backend, completar `REPORTS_SOURCE_CONNECTION_STRING` (`reportes_origen`), `REPORTS_WORKER_CONNECTION_STRING` (`reportes_worker`), `REPORTS_CONNECTION_STRING` (`reportes_api`) y `COMPOSE_PROFILES=reportes`. Levantar con `docker compose up -d`.
@@ -58,4 +58,4 @@ Rige desde el siguiente corte, también para ventas anteriores. Si `canonico_id`
 
 ## Revisar un corte
 
-`reportes.cortes` guarda los totales reportados, excluidos y pagados sin fecha. `reportes.exclusiones` indica los pedidos excluidos del último corte y sus motivos. Al publicar se borra el detalle de ventas anterior, porque cada corte contiene todo el histórico; se conservan sus totales y el stock.
+`reportes.cortes` guarda los totales reportados, excluidos y pagados sin fecha. `reportes.exclusiones` indica los pedidos excluidos del último corte y sus motivos. El panel muestra su cantidad, importe y motivo principal en el período elegido. Al publicar se borra el detalle de ventas anterior, porque cada corte contiene todo el histórico; se conservan sus totales y el stock.

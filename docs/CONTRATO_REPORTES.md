@@ -15,6 +15,14 @@ Ejemplo de `/summary?from=2026-12-01&to=2026-12-12` con datos ilustrativos en CL
 }}
 ```
 
+`/summary` agrega `exclusiones`, también cuando `sinDatos` es verdadero:
+
+```json
+{"exclusiones":{"pedidos":3,"importe":1500,"motivos":[{"motivo":"TOTAL_DESCUADRADO","pedidos":2},{"motivo":"PRECIO_CERO","pedidos":1}],"pedidosSinFecha":1,"importeSinFecha":700}}
+```
+
+Son los pedidos pagados que el worker excluyó en las fechas consultadas, contados una vez por su motivo principal. No se filtran por categoría, porque se excluye el pedido completo. Los pedidos sin fecha de pago no pertenecen a un período y se informan siempre. Sin filtro de categoría, ventas más `importe` equivale al total pagado del origen para el mismo período.
+
 Las otras rutas conservan el mismo envoltorio. Ejemplos del campo `datos`:
 
 | Ruta | Ejemplo |
@@ -37,7 +45,7 @@ HTTP 400 indica filtros inválidos, 401 sesión ausente o vencida, 403 rol insuf
 
 La API valida el pedido completo antes de aplicar fechas o categoría. Si alguna línea carece de pedido, día, identificador de producto positivo, nombre o categoría, tiene unidades ausentes o no positivas, o un importe ausente, negativo o no finito, se descarta el pedido completo. También se descarta si sus líneas indican días de pago distintos. Esta regla se aplica al resumen y a ambos rankings. En inventario se valida cada fila por separado y se requiere categoría, unidad y stock no negativo. El cero es válido para stock.
 
-`filasInvalidasDelCorte` cuenta filas descartadas por la API antes de los filtros. Si una de tres líneas es inválida, el contador suma tres. El contador no incluye las exclusiones previas del worker ni acredita que las ventas estén conciliadas.
+`filasInvalidasDelCorte` cuenta filas descartadas por la API antes de los filtros. Si una de tres líneas es inválida, el contador suma tres. El contador no incluye las exclusiones previas del worker, que van en `exclusiones`, ni acredita que las ventas estén conciliadas.
 
 El worker recalcula las ventas de pedidos en estado `Paid` con las cantidades y precios históricos, también para cuentas eliminadas. Si una línea es inválida, excluye el pedido completo. Publica ventas, stock y corte en una misma transacción. La vista de ventas puede asociar el histórico recalculado al corte vigente sin duplicarlo por cada ejecución.
 
@@ -52,5 +60,6 @@ Configurar `REPORTS_CONNECTION_STRING` en Compose o `ConnectionStrings__Reports`
 - `reportes.cortes(id, published_at)` usa fecha con zona horaria. Publicar al finalizar la consolidación. Se elige la fecha publicada más reciente y, ante empate, el mayor id.
 - `reportes.ventas_linea(corte_id, pedido_id, dia, producto_id, nombre, categoria, unidades, importe)` expone el histórico completo del corte, una fila por línea de pedido pagado válido. `pedido_id` es UUID. Día local de Chile como date, producto_id entero canónico (menor ID del grupo equivalente), nombre normalizado, unidades enteras e importe numérico histórico de la línea. Un pedido tiene un único día de pago.
 - `reportes.stock_categoria(corte_id, categoria, unidad, stock)` expone el inventario correspondiente al corte, sin sumar existencias de días diferentes.
+- `reportes.exclusiones(corte_id, dia, importe, motivos)` expone un pedido excluido por fila, con el motivo principal primero. `reportes.cortes` agrega `pedidos_sin_fecha` e `importe_sin_fecha`.
 
 El worker debe informar exclusiones y conciliar importes contra el origen según la [ERS](ERS.md#rf-008). Las equivalencias se registran a mano en `reportes.equivalencias`. La categoría es la actual del catálogo, porque el pedido no guarda la histórica. Queda pendiente el alcance de la conciliación con filtros. Esta versión de la API no presupone columnas de conciliación ni calcula utilidades.
