@@ -70,8 +70,9 @@ public sealed record WebpayResult(
 
     [JsonIgnore]
     public bool IsInitializedWithoutAuthorization =>
-        Status == "INITIALIZED" && (ResponseCode is null or TransactionRejected) && string.IsNullOrEmpty(AuthorizationCode) &&
-        CardDetail is null && string.IsNullOrEmpty(PaymentTypeCode);
+        Status == "INITIALIZED" && string.IsNullOrEmpty(AuthorizationCode) && string.IsNullOrEmpty(PaymentTypeCode) &&
+        // A rejected card attempt can still include card_detail. Without a code that detail is ambiguous.
+        (ResponseCode == TransactionRejected || (ResponseCode is null && CardDetail is null));
 
     public bool Matches(string buyOrder, string sessionId, decimal amount) =>
         BuyOrder == buyOrder && SessionId == sessionId && Amount == amount;
