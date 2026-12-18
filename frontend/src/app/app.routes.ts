@@ -106,6 +106,19 @@ export const routes: Routes = [
       },
     ],
   },
+  {
+    path: 'admin',
+    canActivate: [roleGuard('Admin')],
+    loadComponent: () => import('./features/staff/workspace').then(m => m.Workspace),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'reportes' },
+      {
+        path: 'reportes',
+        loadComponent: () => import('./features/admin/reports-page/reports-page').then(m => m.ReportsPage),
+        title: 'Dumbo · Reportes',
+      },
+    ],
+  },
   // Sin enlace en la navegación: se abre solo con la URL /estado.
   { path: 'estado', component: SystemStatusPage, title: 'Dumbo · Estado del sistema' },
   { path: '**', redirectTo: '' },

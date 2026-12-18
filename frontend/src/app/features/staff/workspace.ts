@@ -10,6 +10,7 @@ const icons: Record<string,string> = {
   '/gestion/trabajadores':'M4 5h16q2 0 2 2v12H2V7q0-2 2-2 M9 3h6v4H9z M10 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M5 16q3-4 6 0 M15 11h4 M15 15h3',
   '/gestion/productos/nuevo':'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
   '/gestion/productos/carga-masiva':'M12 16V3m-5 5 5-5 5 5 M3 15v4q0 2 2 2h14q2 0 2-2v-4',
+  '/admin/reportes':'M3 3v18h18 M7 16v-5 M12 16V7 M17 16v-8',
 };
 
 @Component({

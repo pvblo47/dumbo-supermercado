@@ -9,6 +9,7 @@
       @for (link of links(); track link.path) {
         @if (link.path === '/gestion/clientes') { <small>Personas</small> }
         @if (link.path === '/gestion/productos/nuevo') { <small>Catálogo</small> }
+        @if (link.path === '/admin/reportes') { <small>Análisis</small> }
         <a [routerLink]="link.path" [attr.title]="link.label" [attr.aria-label]="link.label" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page" (click)="close()">
           <svg viewBox="0 0 24 24"><path [attr.d]="icons[link.path]"/></svg><span>{{link.label}}</span>
         </a>
