@@ -75,6 +75,34 @@ public sealed class EmailOutboxProcessingTests
     }
 
     [Fact]
+    public async Task A_receipt_retries_with_the_same_purchase_and_does_not_issue_account_tokens()
+    {
+        var f = new Fixture();
+        f.Sender.FailuresToSimulate = 1;
+        var order = new PurchaseOrder
+        {
+            ClientId = Guid.NewGuid(), Total = 7470, PaidAt = T0.UtcDateTime, PaymentState = PurchasePaymentState.Paid,
+            Lines = [new PurchaseOrderLine { Sku = "PAN", Name = "Pan <integral>", Quantity = 3, UnitPrice = 2490 }]
+        };
+        var item = EmailOutboxItem.CreateReceipt(order, "compra@example.test", T0.UtcDateTime);
+        item.PurchaseOrder = order;
+        f.Outbox.Items.Add(item);
+
+        await f.RunAsync();
+        Assert.Equal(T0.AddMinutes(1).UtcDateTime, item.NextAttemptAt);
+        f.Clock.Now = T0.AddMinutes(1);
+        await f.RunAsync();
+
+        var message = Assert.Single(f.Sender.Sent);
+        Assert.Equal("compra@example.test", message.To);
+        Assert.Contains(order.Id.ToString("D"), message.TextBody);
+        Assert.Contains("$7.470 CLP", message.TextBody);
+        Assert.Contains("Pan &lt;integral&gt;", message.HtmlBody);
+        Assert.Equal(EmailOutboxStatus.Sent, item.Status);
+        Assert.Empty(f.Tokens.Tokens);
+    }
+
+    [Fact]
     public async Task Failed_sends_are_retried_at_minutes_1_5_and_15_and_then_marked_failed()
     {
         var f = new Fixture();

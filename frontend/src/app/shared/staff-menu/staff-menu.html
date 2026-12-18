@@ -1,0 +1,20 @@
+@if (links().length) {
+  <button #trigger type="button" class="toggle" aria-label="Gestión" aria-controls="staff-links" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+    <span class="label">Gestión</span>
+    <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+  </button>
+  <div id="staff-links" class="panel" [hidden]="!open()">
+    <p class="who">{{ account()?.firstName }} · {{ roleLabel() }}</p>
+    <ul>
+      @for (link of links(); track link.path) {
+        <li>
+          <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page">
+            <strong>{{ link.label }}</strong>
+            <span>{{ link.detail }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </div>
+}

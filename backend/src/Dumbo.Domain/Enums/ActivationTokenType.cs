@@ -2,8 +2,7 @@ namespace Dumbo.Domain.Enums;
 
 /// <summary>
 /// Specifies the purpose of a token link sent via email.
-/// Matches the shared SQL schema values (1 = account activation, 2 = password reset)
-/// and identifies the message type in the email queue.
+/// Matches the shared SQL schema values (1 = account activation, 2 = password reset).
 /// </summary>
 public enum ActivationTokenType
 {

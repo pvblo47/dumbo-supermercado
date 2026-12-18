@@ -1,9 +1,11 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { SystemStatusService } from '../../core/api/system-status.service';
+import { DumboLoader } from '../../shared/dumbo-loader/dumbo-loader';
 
 @Component({
   selector: 'app-system-status-page',
+  imports: [DumboLoader],
   templateUrl: './system-status-page.html',
   styleUrl: './system-status-page.scss',
 })

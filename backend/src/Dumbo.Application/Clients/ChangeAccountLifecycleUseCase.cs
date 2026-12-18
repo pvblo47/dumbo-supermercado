@@ -11,7 +11,7 @@ public enum AccountLifecycleAction { Delete, Restore }
 /// Represents the outcome of a lifecycle transition. <see cref="Changed"/> includes idempotent
 /// no-op deletions; <see cref="NotDeleted"/> indicates restoration was requested for a non-deleted account.
 /// </summary>
-public enum AccountLifecycleOutcome { Changed, NotFound, NotDeleted, ChangedConcurrently }
+public enum AccountLifecycleOutcome { Changed, NotFound, NotDeleted, ChangedConcurrently, PurchaseInProgress }
 
 public sealed record AccountLifecycleResult(AccountLifecycleOutcome Outcome, AccountSummary? Account = null);
 
@@ -41,8 +41,6 @@ public sealed class ChangeAccountLifecycleUseCase(IClientAdminStore store, TimeP
             if (previous == UserStatus.Deleted)
                 return new AccountLifecycleResult(AccountLifecycleOutcome.Changed, account.ToSummary());
 
-            // D07.4 placeholder: reject deletion once payments/reservations introduce in-flight payment states,
-            // active reservations, or open payment disputes.
             account.Status = UserStatus.Deleted;
             account.DeletedAt = now;
         }
@@ -67,6 +65,8 @@ public sealed class ChangeAccountLifecycleUseCase(IClientAdminStore store, TimeP
             OccurredAt = now
         };
         var saved = await store.SaveAsync(cancellationToken, audit: audit, invalidateLinksFor: account);
+        if (saved == AccountSaveOutcome.PurchaseInProgress)
+            return new AccountLifecycleResult(AccountLifecycleOutcome.PurchaseInProgress);
         if (saved != AccountSaveOutcome.Saved)
             return new AccountLifecycleResult(AccountLifecycleOutcome.ChangedConcurrently);
 

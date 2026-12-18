@@ -63,7 +63,7 @@ public sealed class PasswordRecoveryUseCaseTests
         await f.Request.ExecuteAsync("  ANA@Mail.com ", CancellationToken.None);   // se normaliza el correo
 
         var item = Assert.Single(f.Outbox.Items);
-        Assert.Equal(ActivationTokenType.PasswordReset, item.Kind);
+        Assert.Equal(EmailOutboxKind.PasswordReset, item.Kind);
         Assert.Equal("ana@mail.com", item.ToEmail);
     }
 
@@ -75,7 +75,7 @@ public sealed class PasswordRecoveryUseCaseTests
 
         await f.Request.ExecuteAsync("ana@mail.com", CancellationToken.None);
 
-        Assert.Equal(ActivationTokenType.AccountActivation, Assert.Single(f.Outbox.Items).Kind);
+        Assert.Equal(EmailOutboxKind.AccountActivation, Assert.Single(f.Outbox.Items).Kind);
     }
 
     [Theory]

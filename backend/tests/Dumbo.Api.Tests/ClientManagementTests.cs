@@ -50,7 +50,7 @@ public sealed class ClientManagementTests
         Assert.Equal(UpdateClientOutcome.Updated, result.Outcome);
         Assert.Equal("nuevo@mail.com", user.Email);
         var queued = Assert.Single(f.Outbox.Items);
-        Assert.Equal(ActivationTokenType.AccountActivation, queued.Kind);
+        Assert.Equal(EmailOutboxKind.AccountActivation, queued.Kind);
         Assert.Equal("nuevo@mail.com", queued.ToEmail);
     }
 
@@ -123,6 +123,6 @@ public sealed class ClientManagementTests
         Assert.Equal(UserStatus.PendingActivation, user.Status);   // Does not become active directly
         Assert.Equal(nameof(UserStatus.PendingActivation), result.Account!.Status);
         var queued = Assert.Single(f.Outbox.Items);
-        Assert.Equal(ActivationTokenType.AccountActivation, queued.Kind);
+        Assert.Equal(EmailOutboxKind.AccountActivation, queued.Kind);
     }
 }

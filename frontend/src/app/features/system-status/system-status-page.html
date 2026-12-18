@@ -6,6 +6,8 @@
   <article><span class="step">02</span><h2>API</h2><p>ASP.NET Core 10</p><strong class="status" [class.connected]="!loading() && apiOnline()">{{ loading() ? 'Comprobando…' : apiOnline() ? 'Conectada' : 'Sin conexión' }}</strong></article>
   <article><span class="step">03</span><h2>Base de datos</h2><p>PostgreSQL</p><strong class="status" [class.connected]="!loading() && databaseOnline()">{{ loading() ? 'Comprobando…' : databaseOnline() ? 'Conectada' : 'Sin conexión' }}</strong></article>
 </section>
-<button type="button" (click)="refresh()" [disabled]="loading()">{{ loading() ? 'Comprobando servicios…' : 'Comprobar de nuevo' }}</button>
+<button type="button" (click)="refresh()" [disabled]="loading()">
+  @if (loading()) { <app-dumbo-loader /> Comprobando servicios… } @else { Comprobar de nuevo }
+</button>
 <aside><h2>Primer paso del equipo</h2><p>Revisar el README, acordar los contratos de cuentas y productos e incorporar el modelo antes de crear la primera migración.</p><p class="note">El estado de PostgreSQL comprueba conectividad. No acredita que existan tablas, usuarios o funcionalidades implementadas.</p></aside>
 <p class="note">Dumbo Supermercados · Entorno de desarrollo · Versión 0.1.1</p>

@@ -186,6 +186,8 @@ public abstract class ManagedAccountsControllerBase : ControllerBase
         {
             AccountLifecycleOutcome.Changed => Ok(result.Account),
             AccountLifecycleOutcome.ChangedConcurrently => AccountChangedResponse(),
+            AccountLifecycleOutcome.PurchaseInProgress => Failure(StatusCodes.Status409Conflict,
+                "La cuenta tiene una compra en curso", "PURCHASE_IN_PROGRESS"),
             AccountLifecycleOutcome.NotDeleted =>
                 Failure(StatusCodes.Status409Conflict, "La cuenta no está eliminada", "ACCOUNT_NOT_DELETED"),
             _ => NotFoundResponse()

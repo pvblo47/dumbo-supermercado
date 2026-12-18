@@ -1,4 +1,4 @@
-import { Directive, ElementRef, inject, OnDestroy, OnInit } from '@angular/core';
+import { booleanAttribute, Directive, ElementRef, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { prefersReducedMotion } from './motion';
 
 /**
@@ -9,10 +9,11 @@ import { prefersReducedMotion } from './motion';
 export class RevealDirective implements OnInit, OnDestroy {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private observer: IntersectionObserver | null = null;
+  readonly enabled = input(true, { alias: 'appReveal', transform: booleanAttribute });
 
   ngOnInit() {
     const Observer = (globalThis as { IntersectionObserver?: typeof IntersectionObserver }).IntersectionObserver;
-    if (!Observer || prefersReducedMotion()) {
+    if (!this.enabled() || !Observer || prefersReducedMotion()) {
       this.element.classList.add('is-visible');
       return;
     }

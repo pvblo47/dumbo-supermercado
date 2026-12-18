@@ -10,5 +10,9 @@ WORKDIR /app
 COPY --from=build /app/publish ./
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
+# Product images directory: mounted as a volume and must be writable by the non-root user
+RUN mkdir -p /data/product-images && chown $APP_UID /data/product-images
+ENV ProductImages__Path=/data/product-images
+
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Dumbo.Api.dll"]

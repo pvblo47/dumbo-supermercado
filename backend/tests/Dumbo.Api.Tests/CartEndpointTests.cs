@@ -180,13 +180,13 @@ public sealed class CartEndpointTests
         Assert.Equal(env.OtherCustomer.Id, Assert.Single(await env.StoredLinesAsync()).ClientId);
     }
 
-    private static Task<HttpResponseMessage> AddAsync(HttpClient client, int productId, int quantity) =>
+    internal static Task<HttpResponseMessage> AddAsync(HttpClient client, int productId, int quantity) =>
         client.PostAsJsonAsync("/api/cart/items", new { productId, quantity });
 
-    private sealed record Scenario(
+    internal sealed record Scenario(
         WebApplicationFactory<Program> Factory, User Customer, User OtherCustomer, User Worker, Product Product) : IAsyncDisposable
     {
-        public static async Task<Scenario> StartAsync()
+        public static async Task<Scenario> StartAsync(Action<IWebHostBuilder>? configure = null)
         {
             var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
@@ -197,6 +197,7 @@ public sealed class CartEndpointTests
                         ["ConnectionStrings:Dumbo"] = Environment.GetEnvironmentVariable("DUMBO_TEST_DATABASE"),
                         ["Email:WorkerEnabled"] = "false"
                     }));
+                configure?.Invoke(builder);
             });
 
             try
@@ -246,7 +247,7 @@ public sealed class CartEndpointTests
 
         public ValueTask DisposeAsync() => Factory.DisposeAsync();
 
-        private static User NewAccount(UserRole role) => new()
+        internal static User NewAccount(UserRole role) => new()
         {
             Email = $"cart-{Guid.NewGuid():N}@example.test",
             FirstName = "Cart",

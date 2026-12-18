@@ -1,6 +1,6 @@
 # Contrato de carrito · RF-005
 
-**Primera entrega de backend.** Esta implementación cubre `GET /api/cart` y `POST /api/cart/items`. El contrato mantiene las respuestas que usará frontend. La edición y eliminación de líneas quedan para el siguiente tramo.
+La API permite consultar el carrito, agregar unidades, cambiar cantidades y quitar líneas.
 
 ## Alcance y compatibilidad
 
@@ -19,8 +19,8 @@ Todas las rutas requieren `Authorization: Bearer <accessToken>` y una cuenta act
 |---|---|---|
 | `GET /api/cart` | Sin cuerpo | **200** con el carrito actual del cliente. Si aún no agregó productos, entrega el carrito vacío sin crear filas. |
 | `POST /api/cart/items` | `{"productId":4,"quantity":2}` | **200** con el carrito actualizado. Agrega 2 unidades. Si ya había una, quedan 3 siempre que alcance el stock. |
-| `PUT /api/cart/items/{productId}` *(siguiente tramo)* | `{"quantity":1}` | **200** con el carrito actualizado. Reemplaza la cantidad de la línea existente por 1. Si la línea no existe, devuelve 404. |
-| `DELETE /api/cart/items/{productId}` *(siguiente tramo)* | Sin cuerpo | **200** con el carrito actualizado. Quita la línea de ese cliente. Si ya estaba ausente, devuelve el carrito actual. |
+| `PUT /api/cart/items/{productId}` | `{"quantity":1}` | **200** con el carrito actualizado. Reemplaza la cantidad de la línea existente por 1. Si la línea no existe, devuelve 404. |
+| `DELETE /api/cart/items/{productId}` | Sin cuerpo | **200** con el carrito actualizado. Quita la línea de ese cliente. Si ya estaba ausente, devuelve el carrito actual. |
 
 `productId` y `quantity` son enteros positivos de 32 bits. Rechazar campos requeridos ausentes, nulos, cadenas, valores negativos, cero, fracciones o valores fuera de rango. El cero no elimina una línea. Para quitarla se usa DELETE. No se envían precios, stock, subtotales, total ni roles en la solicitud.
 
@@ -105,9 +105,9 @@ Si hay un timeout de escritura, recuperar el estado con GET antes de ofrecer un 
 El mockup organiza la compra en **Carrito → Datos y pago → Confirmación**. Mantener ese recorrido y el resumen de líneas, cantidades y total. **Datos y pago** puede reutilizar el perfil autenticado. «Retiro en tienda» sigue como propuesta del prototipo. La sucursal, el horario y la modalidad definitiva se acuerdan antes de convertirlos en campos obligatorios.
 
 1. **Carrito.** El CTA puede llamarse **Revisar y pagar** cuando exista el paso siguiente. Durante RF-005 mostrar **Ver carrito** en el aviso y señalar que el pago está pendiente de integración. El pago simulado del mockup sigue como referencia visual.
-2. **Datos y pago.** La futura API vuelve a calcular importes y disponibilidad. La interfaz permite revisar los datos y después confirmar el monto de la compra conforme a NF01/RF-006. Si cambia el monto o falta stock, volver a la revisión antes de enviar a pagar. El total enviado por Angular, si se usa para detectar cambios, nunca autoriza por sí solo un cobro.
+2. **Datos y pago.** `GET /api/checkout/review` entrega los importes y la disponibilidad vigentes. La interfaz permite revisar los datos y después confirmar el monto conforme a NF01/RF-006. Si cambia el monto o falta stock, se vuelve a revisión. El futuro inicio de pago debe recalcular el monto y volver a verificar el stock antes de reservar.
 3. **Webpay Plus.** Tras la confirmación, el backend registra el pedido, valida la cuenta y reserva stock según D05 antes de crear la transacción. Dumbo envía al usuario al formulario alojado por Transbank. El ejemplo oficial hace POST al URL de Webpay con `token_ws`. El frontend de Dumbo no captura datos de tarjetas. El retorno del navegador solo inicia la verificación. El backend comprueba `response_code = 0`, estado `AUTHORIZED`, monto y orden antes de declarar la compra pagada. [Creación y formulario Webpay Plus](https://proyecto-ejemplo-net.transbankdevelopers.cl/webpay-plus/create) · [Referencia oficial Webpay Plus](https://proyecto-ejemplo-php.transbankdevelopers.cl/api-reference/webpay-plus)
-4. **Confirmación.** Mostrar el estado que devuelve la API: pagado, no completado o pendiente de verificación. Si el pago se aprueba, aplicar los efectos una sola vez y actualizar el carrito. Si se rechaza, se aborta o caduca de forma confirmada, conservarlo. Si el resultado es incierto, seguir D05. Al implementar RF-006 hay que acordar qué ocurre si se intenta editar el carrito con un pago activo, para que la confirmación de un pedido no borre cambios posteriores.
+4. **Confirmación.** Mostrar el estado que devuelve la API (pagado, no completado o pendiente de verificación). En la futura integración, la API bloqueará las modificaciones del carrito mientras exista un pago iniciado sin resultado final, incluso si está pendiente de verificación. Una aprobación confirmada vacía el carrito asociado una sola vez. Un rechazo, aborto o vencimiento confirmado vuelve a habilitar la edición y conserva los productos. Si el resultado es incierto, se sigue D05.
 
 Este puente describe la integración esperada y sus límites. Las rutas de checkout y el contrato del retorno, idempotencia, montos en pesos y conciliación se especificarán en el contrato de RF-006.
 

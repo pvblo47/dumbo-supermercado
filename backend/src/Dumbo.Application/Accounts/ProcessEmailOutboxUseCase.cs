@@ -37,11 +37,19 @@ public sealed class ProcessEmailOutboxUseCase(
 
     private async Task ProcessAsync(EmailOutboxItem item, CancellationToken cancellationToken)
     {
+        if (item.Kind == EmailOutboxKind.PurchaseReceipt)
+        {
+            var order = item.PurchaseOrder ?? throw new InvalidOperationException("Falta el pedido del comprobante.");
+            await SendAsync(item, PurchaseReceiptEmail.Build(order, item.ToEmail), cancellationToken);
+            return;
+        }
+
+        var tokenType = (ActivationTokenType)item.Kind;
         var user = await lookup.FindByIdAsync(item.UserId, cancellationToken);
 
         // Cancel without sending if the account state changed after queuing
         // (e.g., disabled, deleted, or already activated).
-        if (user is null || !IsStillEligible(item.Kind, user.Status))
+        if (user is null || !IsStillEligible(tokenType, user.Status))
         {
             item.Cancel();
             await outbox.SaveChangesAsync(cancellationToken);
@@ -49,10 +57,14 @@ public sealed class ProcessEmailOutboxUseCase(
         }
 
         var (rawToken, tokenHash) = SecureToken.Generate();
-        await tokens.ReplaceAsync(user.Id, item.Kind, tokenHash, clock.GetUtcNow().UtcDateTime, cancellationToken);
+        await tokens.ReplaceAsync(user.Id, tokenType, tokenHash, clock.GetUtcNow().UtcDateTime, cancellationToken);
 
-        var message = AccountEmailTemplates.Build(item.Kind, user.FirstName, user.Email, BuildLink(item.Kind, rawToken));
+        var message = AccountEmailTemplates.Build(tokenType, user.FirstName, user.Email, BuildLink(tokenType, rawToken));
+        await SendAsync(item, message, cancellationToken);
+    }
 
+    private async Task SendAsync(EmailOutboxItem item, EmailMessage message, CancellationToken cancellationToken)
+    {
         try
         {
             await sender.SendAsync(message, cancellationToken);

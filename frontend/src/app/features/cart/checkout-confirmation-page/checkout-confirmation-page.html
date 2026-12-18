@@ -1,0 +1,120 @@
+<section aria-labelledby="confirmation-title">
+  <app-checkout-steps [active]="2" [finalLabel]="heading()" />
+  <h1 id="confirmation-title">{{ heading() }}</h1>
+
+  @if (session.restoring()) {
+    <div class="message"><app-dumbo-loader size="page" label="Estamos verificando tu sesión." /></div>
+  } @else if (!session.current()) {
+    <div class="message">
+      <h2>Inicia sesión para revisar tu pedido</h2>
+      <a class="primary" routerLink="/login" [queryParams]="{ volver: loginReturn() }">Iniciar sesión</a>
+    </div>
+  } @else if (session.current()?.account?.role !== 'Client') {
+    <div class="message"><h2>Esta compra requiere una cuenta de cliente</h2></div>
+  } @else if (result()?.error; as error) {
+    <div class="message">
+      <p role="alert">{{ error }}</p>
+      <div class="actions">
+        <a class="primary action" routerLink="/carrito">Volver al carrito</a>
+        <button class="action secondary" type="button" [disabled]="checking()" (click)="retry()">
+          @if (checking()) { <app-dumbo-loader /> Consultando… } @else { Reintentar consulta }
+        </button>
+      </div>
+    </div>
+  } @else if (result()?.order; as order) {
+    <article class="receipt">
+      @if (copy(); as status) {
+        <div aria-live="polite">
+          <h2>{{ status.title }}</h2>
+          <p>{{ status.message }}</p>
+        </div>
+      }
+      @if (remaining() !== null) {
+        <div class="payment-timer" [class.expired]="remaining() === 0">
+          @if (remaining() === 0) {
+            <p role="status">Terminó el tiempo estimado para pagar. Consulta el estado de tu pago.</p>
+          } @else {
+            <div>
+              <strong>Tiempo estimado para pagar</strong>
+              <p>El plazo definitivo lo indica Webpay.</p>
+            </div>
+            <time role="timer" [attr.datetime]="order.webpayPaymentUntil">{{ countdown() }}</time>
+          }
+        </div>
+      }
+      <dl>
+        @if (order.status !== 'Paid') {
+          <div><dt>Monto del pedido</dt><dd>{{ formatPrice(order.total) }} CLP</dd></div>
+        }
+        <div><dt>Pedido</dt><dd>{{ order.orderId }}</dd></div>
+        @if (order.paidAt; as paidAt) {
+          <div><dt>Fecha de pago</dt><dd>{{ paidAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+        }
+        @if (order.status === 'Paid' && order.authorizationCode; as code) {
+          <div><dt>Autorización</dt><dd>{{ code }}</dd></div>
+        }
+      </dl>
+
+      @if (order.status === 'Paid') {
+        <h3>Comprobante de compra</h3>
+        <ul aria-label="Productos de la compra">
+          @for (line of order.lines; track line.sku) {
+            <li class="receipt-row"><span>{{ line.quantity }} × {{ line.name }}</span><strong>{{ formatPrice(line.lineTotal) }}</strong></li>
+          }
+        </ul>
+        <div class="receipt-row total"><span>Total pagado</span><strong>{{ formatPrice(order.total) }} CLP</strong></div>
+        <a class="primary action" routerLink="/catalogo">Volver al catálogo</a>
+      } @else if (order.status === 'NotCompleted' || order.status === 'Refunded' || order.status === 'Cancelled') {
+        <a class="primary action" routerLink="/carrito">Volver al carrito</a>
+      } @else {
+        <div class="actions">
+          @if (canResume()) {
+            <button class="primary action" type="button" [disabled]="action() !== null" (click)="resumeWebpay(order)">
+              @if (action() === 'resume') { <app-dumbo-loader /> Abriendo Webpay… } @else { Continuar en Webpay }
+            </button>
+          } @else if (order.status === 'AwaitingPayment' && remaining() === null && order.canCancel) {
+            <a class="primary action" routerLink="/compra/revision">Volver a datos y pago</a>
+          } @else {
+            <a class="primary action" routerLink="/carrito">Volver al carrito</a>
+          }
+          @if (order.canCancel) {
+            <button class="action secondary cancel-action" type="button" [disabled]="action() !== null"
+              (click)="cancelDialog.showModal()">
+              @if (action() === 'cancel') { <app-dumbo-loader /> Comprobando cancelación… } @else { Cancelar operación }
+            </button>
+            <dialog #cancelDialog class="cancel-dialog" aria-labelledby="cancel-title" aria-describedby="cancel-message">
+              <h2 id="cancel-title">¿Quieres cancelar esta operación?</h2>
+              <p id="cancel-message">Tus productos seguirán en el carrito si cancelas el pedido.
+                Si ya abriste Webpay, comprobaremos si hay un pago autorizado antes de cancelarlo.</p>
+              <div class="actions">
+                <button class="action secondary" type="button" autofocus (click)="cancelDialog.close()">Mantener pedido</button>
+                <button class="primary action" type="button" (click)="cancelOrder(order, cancelDialog)">Confirmar cancelación</button>
+              </div>
+            </dialog>
+          }
+        </div>
+        @if (remaining() !== null && remaining() !== 0 && !canResume()) {
+          <p class="status-note">Si todavía tienes el formulario abierto en Webpay, puedes completar o anular el pago allí.</p>
+        }
+        <div class="status-links">
+          @if (canResume()) {
+            <a routerLink="/carrito">Volver al carrito</a>
+          }
+          <button type="button" [disabled]="action() !== null || checking()" (click)="retry()">
+            @if (checking() || (action() === 'cancel' && !order.canCancel)) {
+              <app-dumbo-loader /> Consultando…
+            } @else { Consultar estado }
+          </button>
+          @if (polling()) {
+            <span>Esta pantalla se actualiza automáticamente.</span>
+          }
+        </div>
+        @if (actionError(); as error) {
+          <p class="action-error" role="alert">{{ error }}</p>
+        }
+      }
+    </article>
+  } @else {
+    <div class="message"><app-dumbo-loader size="page" label="Estamos consultando el estado de tu compra." /></div>
+  }
+</section>

@@ -1,0 +1,16 @@
+:host { display: inline-flex; }
+button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: white; color: var(--muted); cursor: pointer; transition: color 200ms ease, border-color 200ms ease, background 200ms ease, transform 120ms ease; }
+button:hover { color: #b5473a; border-color: #ecc9c1; }
+button:active { transform: scale(.9); }
+svg { width: 20px; height: 20px; fill: none; transition: fill 200ms ease; }
+.on { color: #c2412f; border-color: #f1d0c8; background: #fff4f1; }
+.on svg { fill: currentColor; animation: beat 320ms var(--ease-spring); }
+:host(.large) button { width: 52px; height: 52px; }
+:host(.large) svg { width: 24px; height: 24px; }
+:host(.with-label) button { display: inline-flex; gap: 8px; width: auto; height: 52px; padding: 0 18px; border-radius: 999px; font: 700 13px Arial, sans-serif; }
+:focus-visible { outline: 3px solid #b16d2f; outline-offset: 3px; }
+@keyframes beat { 40% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  button, svg { transition: none; }
+  .on svg { animation: none; }
+}

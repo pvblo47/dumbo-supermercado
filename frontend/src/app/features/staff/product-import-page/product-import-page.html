@@ -1,0 +1,202 @@
+<section class="staff-page">
+  <app-staff-hero look="band" kicker="GESTIÓN · PRODUCTOS" title="Carga" highlight="masiva" lead="Incorpora muchos productos de una vez desde Excel o CSV. Si una sola fila tiene un error no se guarda nada, y te mostramos cada fila a corregir.">
+    <a class="btn ghost" routerLink="/gestion/productos/nuevo">Alta manual</a>
+  </app-staff-hero>
+
+  <ol class="track" aria-label="Progreso de la importación">
+    @for (label of ['Preparación', 'Validación', 'Confirmación', 'Finalizado']; track label) {
+      <li [class.reached]="$index <= stage()" [attr.aria-current]="$index === stage() ? 'step' : null">
+        <b>{{ $index < stage() || stage() === 3 ? '✓' : $index + 1 }}</b>{{label}}
+      </li>
+    }
+  </ol>
+  @if (phase() === 'done') {
+    <div class="panel done-panel" role="status">
+      <span class="done-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg></span>
+      <h2 id="import-done-title" tabindex="-1">Se incorporaron {{ imported() }} {{ imported() === 1 ? 'producto' : 'productos' }} al catálogo</h2>
+      <p>El lote completo quedó guardado desde <strong>{{ file()?.name }}</strong>.</p>
+      <div class="done-actions">
+        <a class="btn primary" routerLink="/catalogo">Ver catálogo</a>
+        <button type="button" class="btn ghost" (click)="startOver()">Cargar otro archivo</button>
+      </div>
+    </div>
+  } @else {
+    <ol class="flow">
+      <li class="panel step-card">
+        <span class="step-num" aria-hidden="true">1</span>
+        <div class="step-body">
+          <h2>Descarga la plantilla</h2>
+          <p class="lead">Respeta los encabezados y su orden. Precio en pesos enteros, sin puntos. Máximo 2000 productos y 5 MB por archivo.</p>
+          <div class="inline-actions">
+            <button type="button" class="btn small ghost" [disabled]="!!downloading()" (click)="download('xlsx')">
+              @if (downloading() === 'xlsx') { <app-dumbo-loader /> Descargando… } @else { Plantilla Excel (.xlsx) }
+            </button>
+            <button type="button" class="btn small ghost" [disabled]="!!downloading()" (click)="download('csv')">
+              @if (downloading() === 'csv') { <app-dumbo-loader /> Descargando… } @else { Plantilla CSV }
+            </button>
+          </div>
+          @if (templateError()) { <p class="error" role="alert">{{ templateError() }}</p> }
+        </div>
+      </li>
+
+      <li class="panel step-card">
+        <span class="step-num" aria-hidden="true">2</span>
+        <div class="step-body">
+          <h2>Sube las imágenes <small>(opcional)</small></h2>
+          <p class="lead">En la columna <strong>Imagen</strong> va el nombre con que quedó guardada cada foto. Sube primero las fotos: JPG o PNG de hasta 2 MB.</p>
+          <div class="inline-actions">
+            <label class="btn small ghost upload" [class.disabled]="!!imageProgress()">
+              <input #imagesInput type="file" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png" [disabled]="!!imageProgress()" (change)="pickImages(imagesInput)" />
+              Elegir imágenes
+            </label>
+            @if (imageProgress(); as progress) {
+              <span class="progress" role="status">
+                <app-dumbo-loader /> Subiendo {{ progress.done }} de {{ progress.total }}…
+              </span>
+            }
+          </div>
+          @if (imageProblem()) { <p class="error" role="alert">{{ imageProblem() }}</p> }
+          @if (uploadedImages().length || rejectedImages().length) {
+            <div class="image-results">
+              @if (uploadedImages().length) {
+                <details open>
+                  <summary>
+                    {{ uploadedImages().length }} {{ uploadedImages().length === 1 ? 'imagen subida' : 'imágenes subidas' }}
+                    <button type="button" class="link" (click)="copyNames(); $event.preventDefault()">Copiar nombres</button>
+                  </summary>
+                  <ul class="names">
+                    @for (image of uploadedImages(); track image.fileName) { <li class="mono">{{ image.fileName }}</li> }
+                  </ul>
+                </details>
+              }
+              @if (rejectedImages().length) {
+                <details open class="rejected">
+                  <summary>{{ rejectedImages().length }} {{ rejectedImages().length === 1 ? 'imagen rechazada' : 'imágenes rechazadas' }}</summary>
+                  <ul class="names">
+                    @for (image of rejectedImages(); track $index) { <li><span class="mono">{{ image.originalName }}</span> · {{ image.reason }}</li> }
+                  </ul>
+                </details>
+              }
+            </div>
+          }
+        </div>
+      </li>
+
+      <li class="panel step-card">
+        <span class="step-num" aria-hidden="true">3</span>
+        <div class="step-body">
+          <h2>Valida el archivo</h2>
+          <p class="lead">Revisamos todas las filas sin guardar nada. Si está todo bien, te pedimos confirmar la carga.</p>
+
+          @if (file(); as selected) {
+            <div class="file-chip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>
+              <div>
+                <strong>{{ selected.name }}</strong>
+                <small>{{ formatSize(selected.size) }}</small>
+              </div>
+              <button type="button" class="link" [disabled]="busy()" (click)="reset()">Cambiar archivo</button>
+            </div>
+            <div class="inline-actions">
+              <button type="button" class="btn primary" [disabled]="busy()" (click)="validate()">
+                @if (phase() === 'validating') { <app-dumbo-loader /> Validando filas… } @else if (report()) { Validar de nuevo } @else { Validar archivo }
+              </button>
+            </div>
+          } @else {
+            <label class="drop" [class.over]="dragging()" (dragover)="onDrag($event, true)" (dragleave)="onDrag($event, false)" (drop)="onDrop($event)">
+              <input #fileInput type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" (change)="pickFile(fileInput)" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
+              <strong>Arrastra aquí tu archivo o haz clic para elegirlo</strong>
+              <small>.xlsx o .csv · hasta 5 MB</small>
+            </label>
+          }
+          @if (fileProblem()) { <p class="alert" role="alert">{{ fileProblem() }}</p> }
+        </div>
+      </li>
+    </ol>
+
+    @if (phase() === 'validating') {
+      <div class="panel result" aria-busy="true">
+        <app-dumbo-loader size="page" label="Revisando cada fila del archivo…" />
+      </div>
+    } @else if (report(); as result) {
+      <div class="panel result" [class.ok]="result.valid">
+        @if (result.totalRows > 0) {
+          <p class="batch">{{ file()?.name }} · {{ result.totalRows }} filas revisadas</p>
+          @if (result.valid || (!hiddenErrors() && affectedRows() <= result.totalRows)) {
+            <meter min="0" [max]="result.totalRows" [value]="result.valid ? result.totalRows : result.totalRows - affectedRows()" aria-label="Filas sin errores informados"></meter>
+          }
+        }
+        @if (result.valid) {
+          <div class="result-head">
+            <span class="badge ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6" /></svg></span>
+            <div>
+              <h2 id="import-result-title" tabindex="-1">{{ result.productCount }} {{ result.productCount === 1 ? 'producto listo' : 'productos listos' }} para incorporar</h2>
+              <p>Revisamos {{ result.totalRows }} {{ result.totalRows === 1 ? 'fila' : 'filas' }} y no encontramos errores.</p>
+            </div>
+          </div>
+          <div class="inline-actions end">
+            <button type="button" class="btn primary" (click)="askConfirmation()">Incorporar {{ result.productCount }} {{ result.productCount === 1 ? 'producto' : 'productos' }}</button>
+          </div>
+        } @else {
+          <div class="result-head">
+            <span class="badge bad" aria-hidden="true">!</span>
+            <div>
+              <h2 id="import-result-title" tabindex="-1">
+                <span class="sr-only">{{ result.totalErrors }}</span><span [appCountUp]="result.totalErrors"></span> {{ result.totalErrors === 1 ? 'error' : 'errores' }} en {{ affectedRows() }} {{ affectedRows() === 1 ? 'fila' : 'filas' }}
+              </h2>
+              <p>
+                @if (rejectedOnImport()) { Algo cambió desde la validación (por ejemplo, otra persona creó uno de los SKU). }
+                No se guardó ningún producto. Corrige el archivo y vuelve a subirlo.
+              </p>
+            </div>
+            <button type="button" class="btn small ghost" (click)="downloadErrors()">Descargar errores (CSV)</button>
+          </div>
+
+          @if (columns().length > 1) {
+            <div class="chips" appSlidingChips role="group" aria-label="Filtrar errores por columna">
+              <button type="button" class="chip" [class.on]="column() === null" [attr.aria-pressed]="column() === null" (click)="column.set(null)">Todas ({{ result.errors.length }})</button>
+              @for (col of columns(); track col.name) {
+                <button type="button" class="chip" [class.on]="column() === col.name" [attr.aria-pressed]="column() === col.name" (click)="column.set(col.name)">{{ col.name }} ({{ col.count }})</button>
+              }
+            </div>
+          }
+
+          <div class="error-table">
+            <table>
+              <caption class="sr-only">Errores por fila del archivo</caption>
+              <thead>
+                <tr><th scope="col">Fila</th><th scope="col">Columna</th><th scope="col">Motivo</th></tr>
+              </thead>
+              <tbody>
+                @for (error of visibleErrors(); track $index) {
+                  <tr>
+                    <td class="row-num">{{ error.row }}</td>
+                    <td>
+                      @if (error.column) { <span class="col-tag">{{ error.column }}</span> } @else { <span class="col-tag whole">{{ rowLabel }}</span> }
+                    </td>
+                    <td>{{ error.reason }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (hiddenErrors() > 0) {
+            <p class="more">y {{ hiddenErrors() }} {{ hiddenErrors() === 1 ? 'error más' : 'errores más' }}. Corrige estos y vuelve a validar para ver el resto.</p>
+          }
+        }
+      </div>
+    }
+  }
+</section>
+
+<dialog #confirmation class="sheet narrow" aria-labelledby="import-confirm-title" (cancel)="cancelConfirmation($event)">
+  <h2 id="import-confirm-title">¿Está seguro que desea incorporar {{ report()?.productCount }} {{ report()?.productCount === 1 ? 'producto' : 'productos' }} al catálogo?</h2>
+  <p class="lead">Se guardan todos juntos desde <strong>{{ file()?.name }}</strong>. Antes de guardar volvemos a revisar el archivo completo.</p>
+  <div class="sheet-actions">
+    <button type="button" class="btn ghost" [disabled]="phase() === 'importing'" (click)="cancelConfirmation()" autofocus>Cancelar</button>
+    <button type="button" class="btn primary" [disabled]="phase() === 'importing'" (click)="confirmImport()">
+      @if (phase() === 'importing') { <app-dumbo-loader /> Incorporando… } @else { Sí, incorporar }
+    </button>
+  </div>
+</dialog>

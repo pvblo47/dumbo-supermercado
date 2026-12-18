@@ -1,0 +1,5 @@
+:host { display:block; margin-bottom:24px }
+.hero { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px }
+.copy { flex:1 1 350px }
+h1 { margin:0; font-size:clamp(26px, 3vw, 34px); color:var(--forest); letter-spacing:-1.1px }
+p { font-size:14px; line-height:1.55; color:var(--muted); margin:7px 0 0; max-width:68ch }

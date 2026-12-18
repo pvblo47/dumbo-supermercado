@@ -31,7 +31,7 @@ dotnet ef database update --project backend/src/Dumbo.Infrastructure --startup-p
 
 En Bash, selecciona el entorno con `export ASPNETCORE_ENVIRONMENT=Development` y ejecuta el mismo comando de EF. La API requiere aplicar las migraciones de forma explícita.
 
-Para cargar productos de demostración en la base local, después de migrar:
+Después de migrar, carga **40 productos de demostración en siete categorías**. Hay productos disponibles, con pocas unidades y agotados para probar los filtros y el carrito. Puedes repetir la carga para completar referencias de imagen faltantes.
 
 ```sh
 docker compose cp deploy/catalogo-demo.sql db:/tmp/catalogo-demo.sql

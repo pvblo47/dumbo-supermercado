@@ -10,7 +10,7 @@ namespace Dumbo.Infrastructure.Persistence;
 /// EF Core implementation of <see cref="IClientAdminStore"/> supporting both client and worker
 /// administration by scoping queries to the requested <see cref="UserRole"/> in one place.
 /// </summary>
-internal sealed class ClientAdminStore(DumboDbContext db, IActivationTokenStore tokens) : IClientAdminStore
+internal sealed class ClientAdminStore(DumboDbContext db, IActivationTokenStore tokens, TimeProvider clock) : IClientAdminStore
 {
     // Scopes queries to the target role, optionally including soft-deleted accounts.
     private IQueryable<User> Scope(UserRole role, bool includeDeleted) =>
@@ -67,6 +67,20 @@ internal sealed class ClientAdminStore(DumboDbContext db, IActivationTokenStore 
 
         try
         {
+            if (invalidateLinksFor is { Role: UserRole.Client, Status: UserStatus.Deleted } deletingClient)
+            {
+                // Serialize the final deletion check against a new checkout for the same account.
+                await PurchaseReservations.LockClientAsync(db, deletingClient.Id, cancellationToken);
+
+                var now = clock.GetUtcNow().UtcDateTime;
+                if (await db.Holding(now).AnyAsync(order => order.ClientId == deletingClient.Id, cancellationToken) ||
+                    await db.PurchaseOrders.AnyAsync(order => order.ClientId == deletingClient.Id &&
+                        (order.PaymentState == PurchasePaymentState.StockIncident ||
+                         order.PaymentState == PurchasePaymentState.CancellationReviewRequired ||
+                         order.PaymentState == PurchasePaymentState.Cancelled && order.NextPaymentCheckAt != null), cancellationToken))
+                    return AccountSaveOutcome.PurchaseInProgress;
+            }
+
             await db.SaveChangesAsync(cancellationToken);
             if (invalidateLinksFor is not null)
             {

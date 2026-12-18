@@ -18,7 +18,7 @@ public sealed class AdminEmailRetryTests
     // Creates a failed outbox item after exhausting all 4 delivery attempts
     private static EmailOutboxItem FailedItem(User user) => new()
     {
-        UserId = user.Id, ToEmail = user.Email, Kind = ActivationTokenType.AccountActivation,
+        UserId = user.Id, ToEmail = user.Email, Kind = EmailOutboxKind.AccountActivation,
         Status = EmailOutboxStatus.Failed, AttemptCount = EmailOutboxItem.MaxAttempts,
         FirstFailedAt = DateTime.UtcNow.AddMinutes(-20), LastError = "ProviderTimeout",
         CreatedAt = DateTime.UtcNow.AddMinutes(-21), NextAttemptAt = null

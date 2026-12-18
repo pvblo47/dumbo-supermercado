@@ -6,9 +6,12 @@ import { describeError } from '../../core/api/describe-error';
 import { Product } from '../../core/api/product.model';
 import { ProductService } from '../../core/api/product.service';
 import { Decor } from '../../shared/decor/decor';
+import { DumboLoader } from '../../shared/dumbo-loader/dumbo-loader';
+import { FallbackImageDirective } from '../../shared/fallback-image.directive';
 import { formatPrice } from '../../shared/format-price';
 import { prefersReducedMotion } from '../../shared/motion';
 import { RevealDirective } from '../../shared/reveal.directive';
+import { ProductList } from '../products/product-list/product-list';
 import { QuickViewService } from '../products/product-quick-view/quick-view.service';
 import { CategoryTiles } from './category-tiles/category-tiles';
 import { buildHeroSlides, cheapestInStock, fallbackHeroSlide, normalizeText, summarizeCategories } from './home-selection';
@@ -20,7 +23,7 @@ const ECONOMIC_LIMIT = 4;
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, Decor, CategoryTiles, RevealDirective],
+  imports: [RouterLink, Decor, DumboLoader, FallbackImageDirective, CategoryTiles, RevealDirective, ProductList],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })
@@ -94,8 +97,12 @@ export class HomePage implements OnInit {
   goTo(index: number) { this.current.set(index); }
   togglePause() { this.paused.update(value => !value); }
 
-  scrollToEconomicos() {
-    this.document.getElementById('economicos')?.scrollIntoView({ behavior: this.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  scrollToSection(id: 'economicos' | 'productos', event?: MouseEvent) {
+    if (event?.ctrlKey || event?.metaKey || event?.shiftKey || event?.altKey) return;
+    event?.preventDefault();
+    const section = this.document.getElementById(id);
+    section?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    section?.scrollIntoView({ behavior: this.reducedMotion ? 'auto' : 'smooth', block: 'start' });
   }
 
   readonly formatPrice = formatPrice;

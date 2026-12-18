@@ -15,7 +15,7 @@ internal sealed class EmailOutboxStore(DumboDbContext db) : IEmailOutboxStore
     /// <inheritdoc />
     public Task<bool> HasPendingAsync(Guid userId, ActivationTokenType kind, CancellationToken cancellationToken) =>
         db.EmailOutbox.AnyAsync(
-            x => x.UserId == userId && x.Kind == kind && x.Status == EmailOutboxStatus.Pending,
+            x => x.UserId == userId && x.Kind == (EmailOutboxKind)kind && x.Status == EmailOutboxStatus.Pending,
             cancellationToken);
 
     /// <inheritdoc />
@@ -32,7 +32,9 @@ internal sealed class EmailOutboxStore(DumboDbContext db) : IEmailOutboxStore
         await db.EmailOutbox
             .Where(x => x.Status == EmailOutboxStatus.Pending && x.NextAttemptAt <= now)
             .OrderBy(x => x.NextAttemptAt)
+            .ThenBy(x => x.Id)
             .Take(max)
+            .Include(x => x.PurchaseOrder!).ThenInclude(order => order.Lines)
             .ToListAsync(cancellationToken);
 
     /// <inheritdoc />

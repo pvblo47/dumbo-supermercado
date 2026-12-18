@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { Product } from '../../../core/api/product.model';
 import { ProductQuickView } from './product-quick-view';
@@ -24,7 +25,7 @@ describe('ProductQuickView', () => {
   beforeEach(() => {
     // Sin View Transitions el diálogo se abre y cierra de inmediato, que es lo que se prueba aquí.
     Object.defineProperty(doc, 'startViewTransition', { value: undefined, configurable: true });
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] });
     fixture = TestBed.createComponent(Host);
     service = TestBed.inject(QuickViewService);
     fixture.detectChanges();
@@ -126,29 +127,15 @@ describe('ProductQuickView', () => {
     expect(dialog()).toBeNull();
   });
 
-  it('usa View Transitions si existen y asigna el nombre solo a la imagen activa', async () => {
-    const withImage = { ...product, imageUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' };
-    const card = document.createElement('li');
-    card.setAttribute('data-qv-card', '');
-    card.innerHTML = '<button type="button"></button><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">';
+  it('abre una ficha con foto inmediatamente sin esperar una transición del documento', () => {
+    const transition = jasmine.createSpy('startViewTransition');
+    Object.defineProperty(doc, 'startViewTransition', { configurable: true, value: transition });
+    const card = document.createElement('button');
+    card.innerHTML = '<img alt="">';
     root().appendChild(card);
-    const image = card.querySelector('img')!;
-    let named = '';
-    Object.defineProperty(doc, 'startViewTransition', {
-      configurable: true,
-      value: (update: () => void) => {
-        named = image.style.getPropertyValue('view-transition-name');
-        update();
-        return { finished: Promise.resolve(), ready: Promise.resolve(), skipTransition() {} };
-      },
-    });
-    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
-    service.open(withImage, card.querySelector('button'), 0);
+    service.open({ ...product, imageUrl: '/foto.png' }, card);
     fixture.detectChanges();
-    expect(named).toBe('qv-image');
     expect(dialog()).not.toBeNull();
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(image.style.getPropertyValue('view-transition-name')).toBe('');
+    expect(transition).not.toHaveBeenCalled();
   });
 });

@@ -5,7 +5,7 @@ namespace Dumbo.Domain.Entities;
 /// <summary>
 /// Represents an outbound email queued for background delivery (D06) so that transient
 /// email provider failures do not break the originating user operation.
-/// Does not store raw links or tokens; message content is composed at send time using a freshly issued token.
+/// Account links are composed at send time. Purchase receipts reference the historical order.
 /// </summary>
 public sealed class EmailOutboxItem
 {
@@ -39,9 +39,12 @@ public sealed class EmailOutboxItem
     public string ToEmail { get; set; } = string.Empty;
 
     /// <summary>
-    /// Indicates the email purpose (account activation or password reset).
+    /// Indicates the email purpose (activation, recovery or purchase receipt).
     /// </summary>
-    public ActivationTokenType Kind { get; set; }
+    public EmailOutboxKind Kind { get; set; }
+
+    public Guid? PurchaseOrderId { get; set; }
+    public PurchaseOrder? PurchaseOrder { get; set; }
 
     /// <summary>
     /// Current delivery state of the outbox item.
@@ -82,7 +85,17 @@ public sealed class EmailOutboxItem
     /// Creates a pending outbox item scheduled for an immediate initial attempt.
     /// </summary>
     public static EmailOutboxItem Create(Guid userId, string toEmail, ActivationTokenType kind, DateTime now) =>
-        new() { UserId = userId, ToEmail = toEmail, Kind = kind, CreatedAt = now, NextAttemptAt = now };
+        new() { UserId = userId, ToEmail = toEmail, Kind = (EmailOutboxKind)kind, CreatedAt = now, NextAttemptAt = now };
+
+    public static EmailOutboxItem CreateReceipt(PurchaseOrder order, string toEmail, DateTime now) => new()
+    {
+        UserId = order.ClientId,
+        ToEmail = toEmail,
+        Kind = EmailOutboxKind.PurchaseReceipt,
+        PurchaseOrderId = order.Id,
+        CreatedAt = now,
+        NextAttemptAt = now
+    };
 
     /// <summary>
     /// Marks the item as sent and clears any pending retry schedule or prior error.

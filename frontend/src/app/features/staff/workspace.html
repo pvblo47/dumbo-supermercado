@@ -1,0 +1,52 @@
+@if (account(); as user) {
+<div class="desk" [class.compact]="compact()" [class.open]="drawer()">
+  @if (drawer()) { <button class="veil" aria-label="Cerrar navegación" (click)="close()"></button> }
+  <aside id="sections">
+    <div class="logo"><a routerLink="/gestion" aria-label="Dumbo Gestión">d<span>umbo</span></a>
+      <button class="mobile" aria-label="Cerrar menú" (click)="close()">×</button>
+    </div>
+    <nav aria-label="Gestión">
+      @for (link of links(); track link.path) {
+        @if (link.path === '/gestion/clientes') { <small>Personas</small> }
+        @if (link.path === '/gestion/productos/nuevo') { <small>Catálogo</small> }
+        @if (link.path === '/admin/reportes') { <small>Análisis</small> }
+        <a [routerLink]="link.path" [attr.title]="link.label" [attr.aria-label]="link.label" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page" (click)="close()">
+          <svg viewBox="0 0 24 24"><path [attr.d]="icons[link.path]"/></svg><span>{{link.label}}</span>
+        </a>
+      }
+    </nav>
+    <a routerLink="/" class="shop" title="Ver tienda" aria-label="Ver tienda">
+      <svg viewBox="0 0 24 24"><path d="M3 10l2-7h14l2 7q-2 5-6 1-3 4-6 0-4 4-6-1 M5 13v8h14v-8 M10 21v-5h4v5"/></svg>
+      <span>Ver tienda ↗</span>
+    </a>
+  </aside>
+  <div class="body">
+    <header>
+      <button class="toggle desktop" aria-controls="sections" [attr.aria-expanded]="!compact()" aria-label="Alternar barra lateral" (click)="compact.set(!compact())">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+      </button>
+      <button class="mobile toggle" aria-controls="sections" [attr.aria-expanded]="drawer()" aria-label="Abrir menú" (click)="drawer.set(true)">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h14"/></svg>
+      </button>
+      <a routerLink="/gestion">Gestión</a><span class="sep">/</span><b>{{title()}}</b>
+      <div class="identity" (focusout)="leaveProfile($event)">
+        <button class="person" aria-label="Mi perfil" [attr.aria-expanded]="profile()" (click)="profile.set(!profile())">
+          <strong>{{user.firstName[0]}}{{user.lastName[0]}}</strong>
+          <span>{{user.firstName}} {{user.lastName}}<small>{{user.role === 'Admin' ? 'Administrador' : 'Trabajador'}}</small></span>
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        @if (profile()) {
+          <div class="popup">
+            <b>{{user.firstName}} {{user.lastName}}</b>
+            <small>{{user.email}}</small>
+            <a routerLink="/">Ver tienda ↗</a>
+            <button (click)="logout()">Cerrar sesión</button>
+          </div>
+        }
+      </div>
+    </header>
+    <div class="content"><router-outlet /></div>
+    <footer>© 2026 Dumbo Supermercados</footer>
+  </div>
+</div>
+}
