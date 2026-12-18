@@ -20,6 +20,15 @@ export interface SalesSummary {
   pedidosPorDia: DailyOrders[];
 }
 
+/** Pedidos pagados que no se suman a las ventas. Abarca todas las categorías. */
+export interface SalesExclusions {
+  pedidos: number;
+  importe: number;
+  motivos: { motivo: string; pedidos: number }[];
+  pedidosSinFecha: number;
+  importeSinFecha: number;
+}
+
 export interface ProductRanking {
   productoId: number;
   nombre: string;
@@ -45,7 +54,7 @@ export interface ReportFilters {
 }
 
 export interface SalesReport {
-  summary: ReportEnvelope<SalesSummary>;
+  summary: ReportEnvelope<SalesSummary> & { exclusiones: SalesExclusions };
   products: ReportEnvelope<ProductRanking[]>;
   categories: ReportEnvelope<CategoryRanking[]>;
   stock: ReportEnvelope<CategoryStock[]>;

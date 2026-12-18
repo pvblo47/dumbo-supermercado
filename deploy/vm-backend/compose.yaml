@@ -19,6 +19,15 @@ services:
       - "${BACKEND_BIND_ADDRESS:?Define la IP privada de la VM backend}:${API_PORT:-8080}:8080"
     volumes:
       - product-images:/data/product-images
-      
+
+  reportes:
+    profiles: [reportes]
+    image: ${BACKEND_IMAGE:?Define BACKEND_IMAGE con una imagen versionada}
+    entrypoint: ["dotnet", "reportes/Dumbo.Reports.dll"]
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Dumbo: ${REPORTS_SOURCE_CONNECTION_STRING:-}
+      ConnectionStrings__Reports: ${REPORTS_WORKER_CONNECTION_STRING:-}
+
 volumes:
   product-images:

@@ -41,6 +41,13 @@ internal sealed class ReportReader(IConfiguration configuration, ILogger<ReportR
             FROM sales GROUP BY pedido_id, dia
         ),
         daily AS (SELECT dia, count(*) AS pedidos FROM orders GROUP BY dia),
+        -- El pedido se excluye completo, así que no depende de la categoría consultada.
+        excluded AS (
+            SELECT e.importe, e.motivos[1] AS motivo
+            FROM reportes.exclusiones e JOIN latest l ON l.id = e.corte_id
+            WHERE (@from_date IS NULL OR e.dia >= @from_date)
+              AND (@to_date IS NULL OR e.dia <= @to_date)
+        ),
         result AS (
             SELECT jsonb_build_object(
                 'ventas', sum(amount), 'pedidos', count(*),
@@ -80,8 +87,20 @@ internal sealed class ReportReader(IConfiguration configuration, ILogger<ReportR
         result AS (SELECT jsonb_agg(i ORDER BY categoria, unidad) AS data FROM inventory i)
         """;
 
-    private const string Response = """
+    // Los pedidos sin fecha de pago no pertenecen a ningún período y se informan siempre.
+    private const string Exclusions = """
+        'exclusiones', (SELECT jsonb_build_object(
+            'pedidos', count(*), 'importe', coalesce(sum(importe), 0),
+            'motivos', (SELECT coalesce(jsonb_agg(m ORDER BY pedidos DESC, motivo), '[]')
+                FROM (SELECT motivo, count(*) AS pedidos FROM excluded GROUP BY motivo) m),
+            'pedidosSinFecha', coalesce((SELECT c.pedidos_sin_fecha FROM reportes.cortes c JOIN latest l ON l.id = c.id), 0),
+            'importeSinFecha', coalesce((SELECT c.importe_sin_fecha FROM reportes.cortes c JOIN latest l ON l.id = c.id), 0)
+        ) FROM excluded),
+        """;
+
+    private static string Response(string extra) => $"""
         SELECT jsonb_build_object(
+            {extra}
             'corte', (SELECT published_at FROM latest),
             'filasInvalidasDelCorte', (SELECT count(*) FROM checked_rows WHERE NOT valid),
             'sinDatos', data IS NULL,
@@ -109,7 +128,7 @@ internal sealed class ReportReader(IConfiguration configuration, ILogger<ReportR
         {
             await using var connection = new NpgsqlConnection(connectionString);
             await connection.OpenAsync(cancellationToken);
-            await using var command = new NpgsqlCommand(Latest + query + "\n" + Response, connection);
+            await using var command = new NpgsqlCommand(Latest + query + "\n" + Response(kind == ReportKind.Summary ? Exclusions : ""), connection);
             command.Parameters.AddWithValue("category", NpgsqlDbType.Text, (object?)category ?? DBNull.Value);
             if (kind != ReportKind.Stock)
             {

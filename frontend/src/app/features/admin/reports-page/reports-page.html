@@ -123,6 +123,25 @@
       </div>
 
       <div class="content" [class.dim]="busy()">
+        @if (exclusions(); as excluded) {
+          <div class="exclusions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" /></svg>
+            <div>
+              @if (excluded.pedidos) {
+                <div>
+                  <strong>{{ integer(excluded.pedidos) }} {{ excluded.pedidos === 1 ? 'pedido pagado excluido' : 'pedidos pagados excluidos' }} por {{ price(excluded.importe) }}</strong>
+                  en el período{{ category() ? ', contando todas las categorías' : '' }}: {{ excluded.reasons }}. No se suman a las ventas ni a los rankings.
+                </div>
+              }
+              @if (excluded.pedidosSinFecha) {
+                <div>
+                  <strong>{{ integer(excluded.pedidosSinFecha) }} {{ excluded.pedidosSinFecha === 1 ? 'pedido pagado' : 'pedidos pagados' }} sin fecha de pago por {{ price(excluded.importeSinFecha) }}</strong>
+                  en todo el histórico. No se pueden asignar a ningún período.
+                </div>
+              }
+            </div>
+          </div>
+        }
         @if (summary(); as totals) {
           <div class="kpis">
             <div class="kpi" data-tone="lime">
