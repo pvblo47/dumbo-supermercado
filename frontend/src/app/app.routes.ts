@@ -117,6 +117,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/reports-page/reports-page').then(m => m.ReportsPage),
         title: 'Dumbo · Reportes',
       },
+      {
+        path: 'pagos',
+        loadComponent: () => import('./features/admin/payment-incidents-page/payment-incidents-page').then(m => m.PaymentIncidentsPage),
+        title: 'Dumbo · Incidencias de pago',
+      },
+      {
+        path: 'correos',
+        loadComponent: () => import('./features/admin/failed-emails-page/failed-emails-page').then(m => m.FailedEmailsPage),
+        title: 'Dumbo · Correos fallidos',
+      },
     ],
   },
   // Sin enlace en la navegación: se abre solo con la URL /estado.
