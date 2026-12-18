@@ -41,7 +41,7 @@
       <article class="kpi" data-tone="coral">
         <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3z M3 7l9 6 9-6" /></svg></span>
         <span class="kpi-label">Sin enviar</span>
-        <strong [appCountUp]="all.length"></strong><span class="sr-only">{{ all.length }}</span>
+        <strong [appCountUp]="all.length" [format]="totalCount"></strong><span class="sr-only">{{ totalCount(all.length) }}</span>
       </article>
       <article class="kpi" data-tone="mint">
         <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 11l2 2 4-4" /></svg></span>
@@ -64,6 +64,10 @@
         }
       </div>
     </div>
+
+    @if (partial()) {
+      <p class="muted">Hay más de 100 correos fallidos. Se muestran los 100 más recientes; al reintentarlos se cargan los siguientes.</p>
+    }
 
     @if (notice()) {
       <p class="notice" role="status">
@@ -99,7 +103,7 @@
             @for (item of visible(); track item.id) {
               <tr [class.leaving]="leaving() === item.id">
                 <td class="wide">
-                  <strong>{{ item.toEmail }}</strong>
+                  <strong class="recipient">{{ item.toEmail }}</strong>
                   <small class="cell-sub">{{ item.attemptCount }} intentos</small>
                 </td>
                 <td data-label="Tipo"><span class="status" [attr.data-status]="item.kind">{{ kindLabel[item.kind] }}</span></td>

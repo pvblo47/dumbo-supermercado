@@ -5,6 +5,7 @@ import { toApiProblem } from '../../../core/auth/api-problem';
 import { formatDateTime, hoursSince } from '../../../core/admin/admin-dates';
 import {
   INCIDENT_STATUSES,
+  INCIDENTS_LIMIT,
   IncidentStatus,
   isOpenIncident,
   PAYMENT_STATUS_LABEL,
@@ -40,6 +41,7 @@ export class PaymentIncidentsPage {
   protected readonly checking = signal<string | null>(null);
   protected readonly leaving = signal<string | null>(null);
   protected readonly notice = signal('');
+  protected readonly partial = signal(false);
 
   protected readonly visible = computed(() => {
     const filter = this.filter();
@@ -66,6 +68,8 @@ export class PaymentIncidentsPage {
     return hours < 24 ? `hace ${hours} h` : `hace ${Math.floor(hours / 24)} d`;
   }
 
+  protected openCount = (value: number) => `${Math.round(value)}${this.partial() ? '+' : ''}`;
+
   protected formatHours = (value: number) => {
     const hours = Math.round(value);
     return hours < 24 ? `${hours} h` : `${Math.floor(hours / 24)} d`;
@@ -74,7 +78,10 @@ export class PaymentIncidentsPage {
   load() {
     this.failure.set('');
     this.incidents.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: items => this.items.set(items),
+      next: items => {
+        this.partial.set(items.length >= INCIDENTS_LIMIT);
+        this.items.set(items);
+      },
       error: error => {
         if (this.request.handleUnauthorized(error)) return;
         this.failure.set(isForbidden(error) ? FORBIDDEN_MESSAGE : toApiProblem(error).message);
@@ -89,7 +96,9 @@ export class PaymentIncidentsPage {
         this.checking.set(null);
         if (isOpenIncident(status)) {
           this.items.update(items => items?.map(row => row.orderId === item.orderId ? { ...row, status } : row) ?? null);
-          this.notice.set(`Webpay aún no confirma la orden ${item.buyOrder}. Sigue como "${this.label[status]}".`);
+          this.notice.set(status === 'StockIncident'
+            ? `El pago de la orden ${item.buyOrder} está confirmado, pero no hay stock: hay que devolverle el dinero al cliente.`
+            : `La orden ${item.buyOrder} sigue como "${this.label[status]}".`);
           return;
         }
         this.notice.set(`La orden ${item.buyOrder} quedó como "${this.label[status] ?? status}" y salió de la lista.`);
@@ -113,6 +122,7 @@ export class PaymentIncidentsPage {
     setTimeout(() => {
       this.items.update(items => items?.filter(row => row.orderId !== orderId) ?? null);
       this.leaving.set(null);
+      if (this.partial() && this.items()?.length === 0) this.load();
     }, 420);
   }
 }

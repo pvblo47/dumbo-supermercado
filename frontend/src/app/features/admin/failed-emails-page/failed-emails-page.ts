@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toApiProblem } from '../../../core/auth/api-problem';
 import { formatDateTime } from '../../../core/admin/admin-dates';
-import { EMAIL_KIND_LABEL, EmailKind, FailedEmail, FailedEmailsService } from '../../../core/admin/failed-emails.service';
+import { EMAIL_KIND_LABEL, EmailKind, FAILED_EMAILS_LIMIT, FailedEmail, FailedEmailsService } from '../../../core/admin/failed-emails.service';
 import { FORBIDDEN_MESSAGE, isForbidden, StaffRequest } from '../../../core/staff/staff-request';
 import { DumboLoader } from '../../../shared/dumbo-loader/dumbo-loader';
 import { CountUp } from '../../staff/motion/count-up.directive';
@@ -32,11 +32,14 @@ export class FailedEmailsPage {
   protected readonly retrying = signal<string | null>(null);
   protected readonly leaving = signal<string | null>(null);
   protected readonly notice = signal('');
+  protected readonly partial = signal(false);
 
   protected readonly visible = computed(() => {
     const filter = this.filter();
     return (this.items() ?? []).filter(item => !filter || item.kind === filter);
   });
+
+  protected totalCount = (value: number) => `${Math.round(value)}${this.partial() ? '+' : ''}`;
 
   constructor() {
     this.load();
@@ -49,7 +52,10 @@ export class FailedEmailsPage {
   load() {
     this.failure.set('');
     this.emails.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: items => this.items.set(items),
+      next: items => {
+        this.partial.set(items.length >= FAILED_EMAILS_LIMIT);
+        this.items.set(items);
+      },
       error: error => {
         if (this.request.handleUnauthorized(error)) return;
         this.failure.set(isForbidden(error) ? FORBIDDEN_MESSAGE : toApiProblem(error).message);
@@ -80,6 +86,7 @@ export class FailedEmailsPage {
     setTimeout(() => {
       this.items.update(items => items?.filter(row => row.id !== id) ?? null);
       this.leaving.set(null);
+      if (this.partial() && this.items()?.length === 0) this.load();
     }, 420);
   }
 }

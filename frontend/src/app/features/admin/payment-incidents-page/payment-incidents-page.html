@@ -42,11 +42,11 @@
       <article class="kpi" data-tone="sun">
         <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20z M12 10v4 M12 17v.3" /></svg></span>
         <span class="kpi-label">Abiertas</span>
-        <strong [appCountUp]="all.length"></strong><span class="sr-only">{{ all.length }}</span>
+        <strong [appCountUp]="all.length" [format]="openCount"></strong><span class="sr-only">{{ openCount(all.length) }}</span>
       </article>
       <article class="kpi" data-tone="lime">
         <span class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3z M3 10h18 M7 15h4" /></svg></span>
-        <span class="kpi-label">Monto involucrado</span>
+        <span class="kpi-label">Monto involucrado{{ partial() ? ' (parcial)' : '' }}</span>
         <strong [appCountUp]="held()" [format]="price"></strong><span class="sr-only">{{ price(held()) }}</span>
       </article>
       <article class="kpi" data-tone="coral">
@@ -65,6 +65,10 @@
         }
       </div>
     </div>
+
+    @if (partial()) {
+      <p class="muted">Hay más de 100 incidencias abiertas. Se muestran las 100 más antiguas; al cerrarlas se cargan las siguientes.</p>
+    }
 
     @if (notice()) {
       <p class="notice" role="status">

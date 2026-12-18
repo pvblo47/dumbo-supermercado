@@ -22,6 +22,8 @@
 .kpi-label { position: relative; z-index: 1; color: #496452; font-size: 12px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
 .kpi strong { position: relative; z-index: 1; color: var(--forest); font-size: 26px; letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
 
+.table-card { overflow-x: auto; }
+.recipient { overflow-wrap: anywhere; }
 .mono { font-family: Consolas, 'Courier New', monospace; font-size: 13px; color: var(--ink); }
 .muted { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
 .table-card + .muted { margin-top: 12px; }

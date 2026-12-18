@@ -23,6 +23,8 @@ export const EMAIL_KIND_LABEL: Record<EmailKind, string> = {
   PurchaseReceipt: 'Comprobante de compra',
 };
 
+export const FAILED_EMAILS_LIMIT = 100;
+
 const OUTBOX_URL = `${environment.apiBaseUrl}/admin/email-outbox`;
 
 @Injectable({ providedIn: 'root' })

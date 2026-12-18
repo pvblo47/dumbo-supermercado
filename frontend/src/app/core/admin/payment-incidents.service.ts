@@ -37,6 +37,8 @@ export function isOpenIncident(status: string): status is IncidentStatus {
   return (INCIDENT_STATUSES as string[]).includes(status);
 }
 
+export const INCIDENTS_LIMIT = 100;
+
 const INCIDENTS_URL = `${environment.apiBaseUrl}/admin/payments/incidents`;
 
 @Injectable({ providedIn: 'root' })
